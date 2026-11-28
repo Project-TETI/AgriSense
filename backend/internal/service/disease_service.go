@@ -10,6 +10,7 @@ import (
 
 type DiseaseService interface {
 	GetAllDiseases(ctx context.Context, plantID string) ([]domain.Disease, error)
+	GetDiseases(ctx context.Context, filter repository.DiseaseFilter) ([]domain.Disease, error)
 	GetDiseaseByPlantAndClass(ctx context.Context, plantName, className string) (*domain.Disease, error)
 }
 
@@ -23,6 +24,10 @@ func NewDiseaseService(diseaseRepo repository.DiseaseRepository) DiseaseService 
 
 func (s *diseaseService) GetAllDiseases(ctx context.Context, plantID string) ([]domain.Disease, error) {
 	return s.diseaseRepo.FindAll(ctx, plantID)
+}
+
+func (s *diseaseService) GetDiseases(ctx context.Context, filter repository.DiseaseFilter) ([]domain.Disease, error) {
+	return s.diseaseRepo.FindFiltered(ctx, filter)
 }
 
 var ErrDiseaseNotFound = errors.New("disease not found")

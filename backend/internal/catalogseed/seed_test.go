@@ -77,6 +77,12 @@ func TestTomatoCatalogMatchesModel(t *testing.T) {
 		if !want[disease.ClassName] {
 			t.Fatalf("unexpected class %s", disease.ClassName)
 		}
+		if disease.Symptoms == nil || strings.TrimSpace(*disease.Symptoms) == "" {
+			t.Fatalf("missing symptoms for %s", disease.ClassName)
+		}
+		if !strings.Contains(disease.Recommendation, "\n") {
+			t.Fatalf("expected multi-line recommendations for %s", disease.ClassName)
+		}
 		delete(want, disease.ClassName)
 	}
 	if len(want) != 0 {
