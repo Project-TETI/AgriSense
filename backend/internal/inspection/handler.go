@@ -69,8 +69,13 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 	form := c.Request.MultipartForm
-	if len(form.Value) != 1 || len(form.Value["plant"]) != 1 || len(form.File) != 1 || len(form.File["file"]) != 1 {
+	if len(form.Value["plant"]) != 1 || len(form.File) != 1 || len(form.File["file"]) != 1 {
 		fail(c, 400, "INVALID_INPUT", "Satu foto dan satu kode tanaman diperlukan")
+		return
+	}
+	lat, lng, coordCode, coordMsg := parseOptionalCoordinates(form.Value)
+	if coordCode != "" {
+		fail(c, 400, coordCode, coordMsg)
 		return
 	}
 	plantName := form.Value["plant"][0]
@@ -143,7 +148,7 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
-	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status}
+	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
 	if disease != nil {
 		inspection.DiseaseID = &disease.ID
 	}

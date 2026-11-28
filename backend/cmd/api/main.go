@@ -89,6 +89,7 @@ func main() {
 		apiV1.POST("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), inspectionHandler.Create)
 		apiV1.GET("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.List)
 		apiV1.GET("/inspections/summary", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Summary)
+		apiV1.GET("/inspections/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Map)
 		apiV1.GET("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Get)
 		apiV1.DELETE("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Delete)
 		apiV1.GET("/inspections/:id/image", inspectionHandler.Image)
