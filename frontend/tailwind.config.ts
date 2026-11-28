@@ -69,6 +69,22 @@ const config: Config = {
       minHeight: { touch: '44px', hero: '220px', panel: '28rem' },
       minWidth: { touch: '44px' },
       transitionDuration: { DEFAULT: '150ms' },
+      keyframes: {
+        /** Kilau horizontal untuk blok Skeleton. */
+        shimmer: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(100%)' },
+        },
+        /** Garis pindai yang bergerak atas-bawah di dalam kartu foto. */
+        scan: {
+          '0%': { top: '0%' },
+          '100%': { top: '100%' },
+        },
+      },
+      animation: {
+        shimmer: 'shimmer 1.8s ease-in-out infinite',
+        scan: 'scan 2.6s ease-in-out infinite alternate',
+      },
     },
   },
   plugins: [],
