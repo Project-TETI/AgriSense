@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from fastapi import UploadFile
 from PIL import Image, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 
 from .schemas import MLAPIError
 
@@ -112,4 +113,4 @@ def validate_image_bytes(image_bytes: bytes) -> bytes:
 
 async def validate_image_upload(file: UploadFile) -> bytes:
     image_bytes = await read_image_upload(file)
-    return validate_image_bytes(image_bytes)
+    return await run_in_threadpool(validate_image_bytes, image_bytes)
