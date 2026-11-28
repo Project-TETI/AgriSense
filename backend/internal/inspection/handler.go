@@ -122,8 +122,11 @@ func (h *Handler) Create(c *gin.Context) {
 		var mlErr *MLError
 		if errors.As(err, &mlErr) {
 			message := "Layanan pemeriksaan tidak dapat memproses permintaan"
-			if mlErr.Code == "BLURRY_IMAGE" {
+			switch mlErr.Code {
+			case "BLURRY_IMAGE":
 				message = "Foto terlalu buram. Silakan ambil foto ulang."
+			case "NOT_LEAF":
+				message = "Foto tidak terdeteksi sebagai daun tanaman. Pastikan foto menampilkan daun secara jelas."
 			}
 			fail(c, mlErr.Status, mlErr.Code, message)
 			return
