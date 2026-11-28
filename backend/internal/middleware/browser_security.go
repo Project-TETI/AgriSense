@@ -34,20 +34,20 @@ func BrowserSecurity(origins []string) gin.HandlerFunc {
 			c.Writer.Header().Add("Vary", "Access-Control-Request-Method")
 			c.Writer.Header().Add("Vary", "Access-Control-Request-Headers")
 			method := c.GetHeader("Access-Control-Request-Method")
-			if origin == "" || (method != "POST" && method != "GET") {
+			if origin == "" || (method != "POST" && method != "GET" && method != "DELETE") {
 				abortAuthRequest(c, http.StatusForbidden, "CORS_NOT_ALLOWED", "Preflight tidak diizinkan")
 				return
 			}
 			for _, header := range strings.Split(c.GetHeader("Access-Control-Request-Headers"), ",") {
 				switch strings.ToLower(strings.TrimSpace(header)) {
-				case "", "content-type", "authorization", "x-csrf-protection":
+				case "", "accept", "content-type", "authorization", "x-csrf-protection":
 				default:
 					abortAuthRequest(c, http.StatusForbidden, "CORS_NOT_ALLOWED", "Header preflight tidak diizinkan")
 					return
 				}
 			}
-			c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Protection")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Protection, Accept")
 			c.AbortWithStatus(http.StatusNoContent)
 			return
 		}

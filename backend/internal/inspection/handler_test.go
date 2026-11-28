@@ -124,7 +124,7 @@ func TestInspectionFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandler(db, ml, storage, service.NewDiseaseService(repository.NewDiseaseRepository(db)))
+	h := NewHandler(db, ml, storage, service.NewDiseaseService(repository.NewDiseaseRepository(db)), strings.Repeat("x", 32))
 	secret := strings.Repeat("x", 32)
 	token, err := utils.GenerateAccessToken(user.ID, user.Email, user.Name, secret, time.Hour)
 	if err != nil {
