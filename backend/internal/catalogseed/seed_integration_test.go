@@ -86,6 +86,16 @@ func TestApplyPreservesExistingAndRollsBack(t *testing.T) {
 	if after.ID != before.ID || after.PlantID != plant.ID || after.DisplayName != "manual" || plant.DisplayName != "Tomat" {
 		t.Fatalf("data overwritten: %+v %+v", plant, after)
 	}
+	counts, err = ApplyWithOptions(db, input[:1], Options{UpdateExisting: true})
+	if err != nil || counts != (Counts{PlantsUpdated: 1, DiseasesUpdated: 1}) {
+		t.Fatalf("update mode: %+v %v", counts, err)
+	}
+	if err := db.First(&after).Error; err != nil {
+		t.Fatal(err)
+	}
+	if after.ID != before.ID || after.PlantID != plant.ID || after.DisplayName != "Changed" {
+		t.Fatalf("update mode did not preserve ID or update text: %+v", after)
+	}
 	input[0].Diseases = append(input[0].Diseases, Disease{ClassName: "new_spot", DisplayName: "New", Cause: "x", Description: "x", Recommendation: "x"})
 	input = append(input, Plant{Name: "corn", DisplayName: "Corn", Diseases: []Disease{{ClassName: "spot", DisplayName: "Corn spot", Cause: "x", Description: "x", Recommendation: "x"}}})
 	counts, err = Apply(db, input)

@@ -6,74 +6,74 @@
     {
       "class_name": "bacterial_spot",
       "display_name": "Bercak bakteri",
-      "cause": "Bakteri Xanthomonas.",
-      "description": "Penyakit bakteri yang dapat menyerang daun, batang, dan buah tomat.",
-      "symptoms": "Bercak kecil berwarna cokelat pada daun, kadang dikelilingi warna kuning.",
-      "recommendation": "Hindari membasahi daun saat menyiram dan bersihkan alat. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Xanthomonas perforans / Xanthomonas vesicatoria",
+      "description": "Infeksi bakteri yang menimbulkan bercak gelap pada daun, batang, dan buah tomat serta mudah menyebar melalui percikan air.",
+      "symptoms": "Bercak kecil berair berwarna cokelat hingga hitam pada daun, sering dikelilingi tepian kuning yang dapat mengering dan berlubang.",
+      "recommendation": "Petik dan musnahkan daun yang terinfeksi berat di luar area tanam.\nSiram langsung di pangkal tanaman tanpa membasahi daun.\nBersihkan alat pangkas dan hindari bekerja di lahan saat tanaman basah.\nGunakan benih sehat atau varietas tahan pada musim tanam berikutnya.\nKonsultasikan penggunaan bakterisida berbahan tembaga dengan penyuluh pertanian."
     },
     {
       "class_name": "early_blight",
       "display_name": "Hawar daun awal",
-      "cause": "Jamur Alternaria, antara lain Alternaria solani.",
-      "description": "Penyakit yang dapat menyerang daun, batang, dan buah tomat.",
-      "symptoms": "Bercak cokelat pada daun tua, kadang membentuk lingkaran konsentris dan dikelilingi warna kuning.",
-      "recommendation": "Jaga sirkulasi udara dan siram di pangkal tanaman. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Alternaria solani",
+      "description": "Penyakit jamur yang umumnya menyerang daun tua terlebih dahulu dan menyebabkan daun menguning lalu gugur lebih cepat.",
+      "symptoms": "Bercak cokelat tua berbentuk lingkaran konsentris seperti papan sasaran pada daun tua, disertai halo kuning di sekitarnya.",
+      "recommendation": "Pangkas daun bawah yang sakit dan bersihkan sisa tanaman di sekitar bedengan.\nPasang mulsa untuk mencegah percikan spora dari tanah ke daun bawah.\nAtur jarak tanam dan pemangkasan tunas agar sirkulasi udara lancar.\nLakukan rotasi tanaman dengan non-Solanaceae minimal satu musim.\nKonsultasikan pemilihan fungisida yang tepat dengan penyuluh pertanian."
     },
     {
       "class_name": "late_blight",
       "display_name": "Hawar daun lanjut",
-      "cause": "Oomycete Phytophthora infestans.",
-      "description": "Penyakit yang dapat berkembang cepat pada tomat, terutama dalam kondisi basah.",
-      "symptoms": "Bercak tidak beraturan seperti basah pada daun yang kemudian berubah cokelat.",
-      "recommendation": "Segera konsultasikan dugaan penyakit dengan penyuluh pertanian dan hindari memindahkan bagian tanaman yang sakit ke tanaman lain."
+      "cause": "Phytophthora infestans",
+      "description": "Penyakit oomycete yang berkembang sangat cepat pada cuaca sejuk dan lembap serta dapat merusak seluruh tajuk dalam beberapa hari.",
+      "symptoms": "Bercak lebar tampak basah berwarna hijau keabu-abuan hingga cokelat kehitaman pada daun, sering disertai lapisan putih halus di sisi bawah daun.",
+      "recommendation": "Segera pisahkan atau musnahkan tanaman yang terinfeksi berat agar tidak menular ke blok lain.\nPerbaiki drainase lahan dan hindari penyiraman pada sore atau malam hari.\nKurangi kelembapan tajuk dengan memangkas cabang yang terlalu rimbun.\nJangan memindahkan bagian tanaman sakit melewati barisan tanaman sehat.\nSegera konsultasikan pengendalian darurat dengan penyuluh pertanian setempat."
     },
     {
       "class_name": "leaf_mold",
       "display_name": "Kapang daun",
-      "cause": "Jamur Passalora fulva.",
-      "description": "Penyakit daun tomat yang berkembang pada kondisi lembap.",
-      "symptoms": "Bercak kekuningan di permukaan atas daun dengan lapisan seperti beludru berwarna zaitun di bawahnya.",
-      "recommendation": "Perbaiki sirkulasi udara dan hindari kelembapan berlebih pada daun. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Passalora fulva",
+      "description": "Penyakit jamur pada daun tomat yang sering muncul pada lingkungan rumah kaca atau lahan dengan kelembapan udara tinggi.",
+      "symptoms": "Bercak kuning pucat pada permukaan atas daun dengan lapisan kapang berwarna zaitun hingga keunguan di permukaan bawah daun.",
+      "recommendation": "Tingkatkan ventilasi atau jarak tanam agar kelembapan udara di sekitar daun menurun.\nSiram di pagi hari tepat pada zona perakaran.\nPangkas daun bagian bawah yang terlalu rapat dan terinfeksi.\nSanitasi ajir, tali rambatan, dan sisa tanaman setelah panen.\nKonsultasikan penanganan lanjutan dengan penyuluh pertanian."
     },
     {
       "class_name": "mosaic_virus",
       "display_name": "Virus mosaik tomat",
-      "cause": "Infeksi virus mosaik pada tomat.",
-      "description": "Penyakit virus yang dapat mengubah warna dan bentuk daun serta menghambat pertumbuhan.",
-      "symptoms": "Pola warna hijau muda dan tua yang tidak merata seperti mosaik pada daun.",
-      "recommendation": "Bersihkan tangan dan alat setelah menangani tanaman bergejala. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Tomato mosaic virus (ToMV)",
+      "description": "Infeksi virus yang sangat mudah menular secara mekanis melalui tangan, alat pertanian, atau sisa tanaman dan menurunkan hasil panen.",
+      "symptoms": "Pola belang hijau muda dan hijau tua tidak merata seperti mosaik pada daun, disertai daun mengeriting atau menyempit.",
+      "recommendation": "Cabut dan musnahkan tanaman bergejala berat di luar lahan agar tidak menjadi sumber penularan.\nCuci tangan dengan sabun dan sterilkan alat pangkas sebelum menyentuh tanaman sehat.\nKendalikan gulma inang di sekitar bedengan.\nGunakan benih bersertifikat bebas virus pada penanaman berikutnya.\nKonsultasikan identifikasi lapangan dengan penyuluh pertanian."
     },
     {
       "class_name": "septoria_leaf_spot",
       "display_name": "Bercak daun Septoria",
-      "cause": "Jamur Septoria lycopersici.",
-      "description": "Penyakit bercak daun yang umumnya muncul pada daun bagian bawah.",
-      "symptoms": "Bercak kecil dengan tepi gelap dan bagian tengah keabu-abuan atau cokelat muda.",
-      "recommendation": "Jaga daun tetap kering saat menyiram dan tingkatkan sirkulasi udara. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Septoria lycopersici",
+      "description": "Penyakit jamur yang menyerang daun bagian bawah setelah buah mulai terbentuk dan menyebabkan kerontokan daun secara bertahap.",
+      "symptoms": "Banyak bercak bulat kecil bertepi cokelat tua dengan bagian tengah berwarna abu-abu pucat dan titik hitam halus di tengahnya.",
+      "recommendation": "Buang daun bagian bawah yang menunjukkan bercak awal sebelum menyebar ke daun atas.\nGunakan mulsa organik atau plastik untuk menahan percikan tanah.\nSiram di pangkal tanaman dan hindari penyiraman dari atas tajuk.\nBersihkan gulma keluarga terung-terungan dan sisa tanaman pascapanen.\nKonsultasikan aplikasi fungisida protektif dengan penyuluh pertanian."
     },
     {
       "class_name": "target_spot",
       "display_name": "Bercak target",
-      "cause": "Jamur Corynespora cassiicola.",
-      "description": "Penyakit bercak yang dapat menyerang bagian tanaman tomat termasuk daun.",
-      "symptoms": "Bercak cokelat pada daun yang dapat membentuk pola lingkaran menyerupai target.",
-      "recommendation": "Jaga sirkulasi udara dan hindari daun basah berkepanjangan. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Corynespora cassiicola",
+      "description": "Penyakit jamur bercak daun yang berkembang pada suhu hangat dan kelembapan tinggi, berisiko mengurangi luas daun produktif.",
+      "symptoms": "Bercak cokelat nekrotik dengan pola cincin konsentris menyerupai target yang dapat melebar dan menyebabkan daun menguning.",
+      "recommendation": "Pangkas daun yang terinfeksi dan jaga kebersihan area pangkal tanaman.\nAtur pengairan agar daun tidak basah berkepanjangan.\nJaga sirkulasi udara dengan pemangkasan daun tua yang rimbun.\nLakukan rotasi tanaman setelah siklus tanam selesai.\nKonsultasikan pengendalian yang sesuai dengan penyuluh pertanian."
     },
     {
       "class_name": "twospotted_spider_mite",
       "display_name": "Tungau laba-laba berbintik dua",
-      "cause": "Serangan tungau Tetranychus urticae.",
-      "description": "Gangguan akibat tungau yang mengisap isi sel daun tanaman.",
-      "symptoms": "Bintik-bintik pucat pada daun dan kadang jaring halus di bagian bawah daun.",
-      "recommendation": "Periksa bagian bawah daun dengan kaca pembesar dan jaga tanaman tidak mengalami kekeringan. Konsultasikan penanganan dengan penyuluh pertanian."
+      "cause": "Tetranychus urticae",
+      "description": "Serangan hama tungau berukuran sangat kecil yang mengisap cairan sel daun, terutama meningkat saat cuaca panas dan kering.",
+      "symptoms": "Bintik-bintik kuning pucat menyebar di permukaan atas daun, daun tampak kusam seperti perunggu, dan terkadang terdapat jaring halus di bawah daun.",
+      "recommendation": "Periksa bagian bawah daun menggunakan kaca pembesar untuk memastikan keberadaan tungau.\nSemprot bagian bawah daun dengan air bersih bertekanan sedang pada pagi hari untuk mengurangi populasi.\nJaga kelembapan tanah agar tanaman tidak mengalami stres kekeringan.\nPangkas daun yang terserang parah dan jauhkan dari tanaman sehat.\nKonsultasikan penggunaan akarisida selektif dengan penyuluh pertanian."
     },
     {
       "class_name": "yellow_leaf_curl_virus",
       "display_name": "Virus kuning keriting daun tomat",
-      "cause": "Tomato yellow leaf curl virus yang ditularkan oleh kutu kebul.",
-      "description": "Penyakit virus pada tomat yang dapat menghambat pertumbuhan tanaman.",
-      "symptoms": "Daun muda mengecil, menguning, dan menggulung; tanaman dapat tumbuh kerdil.",
-      "recommendation": "Periksa keberadaan kutu kebul dan gunakan bibit sehat pada penanaman berikutnya. Konsultasikan diagnosis dan penanganan dengan penyuluh pertanian."
+      "cause": "Tomato yellow leaf curl virus (TYLCV) / vektor Bemisia tabaci",
+      "description": "Penyakit virus serius yang ditularkan oleh kutu kebul dan dapat menyebabkan tanaman tumbuh kerdil serta gagal berbuah.",
+      "symptoms": "Daun muda mengecil, tepinya menguning, dan menggulung ke atas seperti mangkuk dengan pertumbuhan pucuk terhambat.",
+      "recommendation": "Pasang perangkap likat kuning untuk memantau dan menekan populasi kutu kebul.\nCabut tanaman muda yang terinfeksi berat sedini mungkin agar tidak menular.\nBersihkan gulma di sekitar lahan yang menjadi tempat berlindung kutu kebul.\nGunakan bibit sehat di persemaian tertutup kasa pada musim tanam berikutnya.\nKonsultasikan pengendalian vektor kutu kebul dengan penyuluh pertanian."
     }
   ]
 }

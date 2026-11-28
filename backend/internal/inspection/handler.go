@@ -10,12 +10,14 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/Project-TETI/AgriSense/backend/internal/domain"
 	"github.com/Project-TETI/AgriSense/backend/internal/middleware"
 	"github.com/Project-TETI/AgriSense/backend/internal/service"
+	"github.com/Project-TETI/AgriSense/backend/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -23,14 +25,23 @@ import (
 )
 
 type Handler struct {
-	db       *gorm.DB
-	ml       *MLClient
-	storage  *Storage
-	diseases service.DiseaseService
+	db        *gorm.DB
+	ml        *MLClient
+	storage   *Storage
+	diseases  service.DiseaseService
+	jwtSecret string
+	now       func() time.Time
 }
 
-func NewHandler(db *gorm.DB, ml *MLClient, storage *Storage, diseases service.DiseaseService) *Handler {
-	return &Handler{db: db, ml: ml, storage: storage, diseases: diseases}
+func NewHandler(db *gorm.DB, ml *MLClient, storage *Storage, diseases service.DiseaseService, jwtSecret string) *Handler {
+	return &Handler{
+		db:        db,
+		ml:        ml,
+		storage:   storage,
+		diseases:  diseases,
+		jwtSecret: jwtSecret,
+		now:       time.Now,
+	}
 }
 
 func fail(c *gin.Context, status int, code, message string) {
@@ -58,8 +69,13 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 	form := c.Request.MultipartForm
-	if len(form.Value) != 1 || len(form.Value["plant"]) != 1 || len(form.File) != 1 || len(form.File["file"]) != 1 {
+	if len(form.Value["plant"]) != 1 || len(form.File) != 1 || len(form.File["file"]) != 1 {
 		fail(c, 400, "INVALID_INPUT", "Satu foto dan satu kode tanaman diperlukan")
+		return
+	}
+	lat, lng, coordCode, coordMsg := parseOptionalCoordinates(form.Value)
+	if coordCode != "" {
+		fail(c, 400, coordCode, coordMsg)
 		return
 	}
 	plantName := form.Value["plant"][0]
@@ -116,15 +132,12 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 	var disease *domain.Disease
-	var catalogAvailable *bool
 	if prediction.Status == "SUCCESS" && prediction.ClassName != "healthy" {
 		disease, err = h.diseases.GetDiseaseByPlantAndClass(c.Request.Context(), plantName, prediction.ClassName)
 		if err != nil && !errors.Is(err, service.ErrDiseaseNotFound) {
 			fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 			return
 		}
-		found := disease != nil
-		catalogAvailable = &found
 	}
 	key := uuid.NewString() + "." + format
 	if err := h.storage.Put(c.Request.Context(), key, "image/"+format, data); err != nil {
@@ -135,7 +148,7 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
-	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status}
+	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
 	if disease != nil {
 		inspection.DiseaseID = &disease.ID
 	}
@@ -150,26 +163,191 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 500, "INTERNAL_ERROR", "Hasil pemeriksaan tidak dapat disimpan")
 		return
 	}
-	var diseaseInfo any
-	if disease != nil {
-		diseaseInfo = gin.H{"class_name": disease.ClassName, "display_name": disease.DisplayName, "cause": disease.Cause, "description": disease.Description, "symptoms": disease.Symptoms, "recommendation": disease.Recommendation}
-	}
-	response := gin.H{"inspection_id": inspection.ID, "plant": plantName, "predicted_class": prediction.ClassName, "confidence_score": *prediction.Confidence, "status": prediction.Status, "disease_info": diseaseInfo, "catalog_available": catalogAvailable, "image_url": "/api/v1/inspections/" + inspection.ID.String() + "/image", "created_at": inspection.CreatedAt}
-	if prediction.Status == "UNCERTAIN" {
-		response["message"] = "Hasil kurang meyakinkan. Ambil foto ulang dengan pencahayaan dan fokus yang lebih baik."
-	}
-	c.JSON(http.StatusCreated, response)
+	inspection.Plant = plant
+	inspection.Disease = disease
+	c.JSON(http.StatusCreated, toInspectionItem(inspection, h.jwtSecret, h.now()))
 }
 
-func (h *Handler) cleanup(key string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := h.storage.Delete(ctx, key); err != nil {
-		log.Printf("inspection image cleanup failed for key=%s", key)
+var summaryDayKeys = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
+
+func parseBoundedInt(raw string, def, min, max int) (int, bool) {
+	if raw == "" {
+		return def, true
 	}
+	v, err := strconv.Atoi(raw)
+	if err != nil || v < min || v > max {
+		return 0, false
+	}
+	return v, true
 }
 
-func (h *Handler) Image(c *gin.Context) {
+func singleQuery(c *gin.Context, key string) (string, bool) {
+	values, ok := c.Request.URL.Query()[key]
+	if !ok {
+		return "", true
+	}
+	if len(values) != 1 || values[0] == "" {
+		return "", false
+	}
+	return values[0], true
+}
+
+func (h *Handler) List(c *gin.Context) {
+	userID, err := middleware.GetCurrentUserID(c)
+	if err != nil {
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
+		return
+	}
+	limitRaw, ok := singleQuery(c, "limit")
+	if !ok {
+		fail(c, 400, "INVALID_INPUT", "Parameter limit tidak valid")
+		return
+	}
+	limit, ok := parseBoundedInt(limitRaw, 10, 1, 50)
+	if !ok {
+		fail(c, 400, "INVALID_INPUT", "Parameter limit tidak valid")
+		return
+	}
+	offsetRaw, ok := singleQuery(c, "offset")
+	if !ok {
+		fail(c, 400, "INVALID_INPUT", "Parameter offset tidak valid")
+		return
+	}
+	offset, ok := parseBoundedInt(offsetRaw, 0, 0, 1000000)
+	if !ok {
+		fail(c, 400, "INVALID_INPUT", "Parameter offset tidak valid")
+		return
+	}
+	plantFilter, ok := singleQuery(c, "plant")
+	if !ok || (plantFilter != "" && (len(plantFilter) > 100 || !codePattern.MatchString(plantFilter))) {
+		fail(c, 400, "INVALID_INPUT", "Filter tanaman tidak valid")
+		return
+	}
+	statusFilter, ok := singleQuery(c, "status")
+	if !ok || (statusFilter != "" && statusFilter != "SUCCESS" && statusFilter != "UNCERTAIN") {
+		fail(c, 400, "INVALID_INPUT", "Filter status tidak valid")
+		return
+	}
+
+	base := h.db.WithContext(c.Request.Context()).Model(&domain.Inspection{}).Where("inspections.user_id = ?", userID)
+	if plantFilter != "" {
+		base = base.Joins("JOIN plants ON plants.id = inspections.plant_id").Where("plants.name = ?", plantFilter)
+	}
+	if statusFilter != "" {
+		base = base.Where("inspections.status = ?", statusFilter)
+	}
+
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+
+	var rows []domain.Inspection
+	if err := base.Preload("Plant").Preload("Disease").
+		Order("inspections.created_at DESC, inspections.id DESC").
+		Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+
+	now := h.now()
+	items := make([]InspectionItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, toInspectionItem(row, h.jwtSecret, now))
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"inspections": items,
+		"total":       total,
+		"limit":       limit,
+		"offset":      offset,
+	})
+}
+
+func (h *Handler) Summary(c *gin.Context) {
+	userID, err := middleware.GetCurrentUserID(c)
+	if err != nil {
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
+		return
+	}
+	tzName, ok := singleQuery(c, "tz")
+	if !ok {
+		fail(c, 400, "INVALID_INPUT", "Zona waktu tidak valid")
+		return
+	}
+	if tzName == "" {
+		tzName = "Asia/Jakarta"
+	}
+	loc, err := time.LoadLocation(tzName)
+	if err != nil {
+		fail(c, 400, "INVALID_INPUT", "Zona waktu tidak valid")
+		return
+	}
+
+	var counts struct {
+		Total       int64
+		Healthy     int64
+		NeedsAction int64
+		Uncertain   int64
+	}
+	ctx := c.Request.Context()
+	if err := h.db.WithContext(ctx).Model(&domain.Inspection{}).
+		Select(`COUNT(*) AS total,
+			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND predicted_class = 'healthy') AS healthy,
+			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND COALESCE(predicted_class, '') <> 'healthy') AS needs_action,
+			COUNT(*) FILTER (WHERE status = 'UNCERTAIN') AS uncertain`).
+		Where("user_id = ?", userID).
+		Scan(&counts).Error; err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+
+	nowLocal := h.now().In(loc)
+	today := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, loc)
+	windowStart := today.AddDate(0, 0, -6)
+	windowEnd := today.AddDate(0, 0, 1)
+
+	var daily []struct {
+		Day   string
+		Count int64
+	}
+	if err := h.db.WithContext(ctx).Model(&domain.Inspection{}).
+		Select("TO_CHAR(created_at AT TIME ZONE ?, 'YYYY-MM-DD') AS day, COUNT(*) AS count", tzName).
+		Where("user_id = ? AND created_at >= ? AND created_at < ?", userID, windowStart.UTC(), windowEnd.UTC()).
+		Group("day").
+		Scan(&daily).Error; err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+
+	byDay := make(map[string]int64, len(daily))
+	for _, row := range daily {
+		byDay[row.Day] = row.Count
+	}
+
+	weekly := make([]WeeklyActivityDTO, 0, 7)
+	for i := 0; i < 7; i++ {
+		d := windowStart.AddDate(0, 0, i)
+		dateStr := d.Format("2006-01-02")
+		weekly = append(weekly, WeeklyActivityDTO{
+			Date:   dateStr,
+			DayKey: summaryDayKeys[d.Weekday()],
+			Count:  byDay[dateStr],
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"summary": SummaryDTO{
+			TotalInspections: counts.Total,
+			HealthyCount:     counts.Healthy,
+			NeedsActionCount: counts.NeedsAction,
+			UncertainCount:   counts.Uncertain,
+			WeeklyActivity:   weekly,
+		},
+	})
+}
+
+func (h *Handler) Get(c *gin.Context) {
 	userID, err := middleware.GetCurrentUserID(c)
 	if err != nil {
 		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
@@ -180,8 +358,9 @@ func (h *Handler) Image(c *gin.Context) {
 		fail(c, 400, "INVALID_INPUT", "ID pemeriksaan tidak valid")
 		return
 	}
-	var inspection domain.Inspection
-	err = h.db.WithContext(c.Request.Context()).Where("id = ? AND user_id = ?", id, userID).First(&inspection).Error
+	var row domain.Inspection
+	err = h.db.WithContext(c.Request.Context()).Preload("Plant").Preload("Disease").
+		Where("id = ? AND user_id = ?", id, userID).First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		fail(c, 404, "INSPECTION_NOT_FOUND", "Pemeriksaan tidak ditemukan")
 		return
@@ -190,6 +369,112 @@ func (h *Handler) Image(c *gin.Context) {
 		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 		return
 	}
+	c.JSON(http.StatusOK, gin.H{"inspection": toInspectionItem(row, h.jwtSecret, h.now())})
+}
+
+func (h *Handler) Delete(c *gin.Context) {
+	userID, err := middleware.GetCurrentUserID(c)
+	if err != nil {
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil || id == uuid.Nil {
+		fail(c, 400, "INVALID_INPUT", "ID pemeriksaan tidak valid")
+		return
+	}
+	ctx := c.Request.Context()
+	var row domain.Inspection
+	err = h.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		fail(c, 404, "INSPECTION_NOT_FOUND", "Pemeriksaan tidak ditemukan")
+		return
+	}
+	if err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+	tx := h.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).Delete(&domain.Inspection{})
+	if tx.Error != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+	if tx.RowsAffected == 0 {
+		fail(c, 404, "INSPECTION_NOT_FOUND", "Pemeriksaan tidak ditemukan")
+		return
+	}
+	if row.ImageURL != "" {
+		h.cleanup(row.ImageURL)
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h *Handler) cleanup(key string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := h.storage.Delete(ctx, key); err != nil {
+		log.Printf("inspection image cleanup failed for key=%s", key)
+	}
+}
+
+func (h *Handler) authenticateImageRequest(c *gin.Context, id uuid.UUID) (userID uuid.UUID, signed bool, expires int64, sig []byte, ok bool) {
+	if uid, err := middleware.GetCurrentUserID(c); err == nil {
+		return uid, false, 0, nil, true
+	}
+	if authHeader := c.GetHeader("Authorization"); authHeader != "" {
+		parts := strings.Fields(authHeader)
+		if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+			if claims, err := utils.ValidateAccessToken(parts[1], h.jwtSecret); err == nil {
+				return claims.UserID, false, 0, nil, true
+			}
+		}
+		c.Header("Cache-Control", "no-store")
+		c.Header("WWW-Authenticate", "Bearer")
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid atau kedaluwarsa")
+		return uuid.Nil, false, 0, nil, false
+	}
+	exp, parsedSig, valid := parseImageExpiry(c.Query("expires"), c.Query("sig"), h.now())
+	if !valid {
+		c.Header("Cache-Control", "no-store")
+		c.Header("WWW-Authenticate", "Bearer")
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid atau kedaluwarsa")
+		return uuid.Nil, false, 0, nil, false
+	}
+	return uuid.Nil, true, exp, parsedSig, true
+}
+
+func (h *Handler) Image(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil || id == uuid.Nil {
+		fail(c, 400, "INVALID_INPUT", "ID pemeriksaan tidak valid")
+		return
+	}
+	userID, signed, expires, sig, ok := h.authenticateImageRequest(c, id)
+	if !ok {
+		return
+	}
+
+	var inspection domain.Inspection
+	query := h.db.WithContext(c.Request.Context())
+	if signed {
+		err = query.Where("id = ?", id).First(&inspection).Error
+	} else {
+		err = query.Where("id = ? AND user_id = ?", id, userID).First(&inspection).Error
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		fail(c, 404, "INSPECTION_NOT_FOUND", "Pemeriksaan tidak ditemukan")
+		return
+	}
+	if err != nil {
+		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+		return
+	}
+	if signed && !verifyImageSignature(id, inspection.UserID, expires, sig, h.jwtSecret) {
+		c.Header("Cache-Control", "no-store")
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid atau kedaluwarsa")
+		return
+	}
+
 	parts := strings.Split(inspection.ImageURL, ".")
 	if len(parts) != 2 || (parts[1] != "jpeg" && parts[1] != "png") {
 		fail(c, 500, "INTERNAL_ERROR", "Foto tidak tersedia")
@@ -203,6 +488,11 @@ func (h *Handler) Image(c *gin.Context) {
 	if err != nil {
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Foto tidak tersedia")
 		return
+	}
+	if signed {
+		c.Header("Cache-Control", "private, max-age=300")
+	} else {
+		c.Header("Cache-Control", "no-store")
 	}
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Data(200, "image/"+parts[1], data)
