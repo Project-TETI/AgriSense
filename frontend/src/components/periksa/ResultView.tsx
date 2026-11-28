@@ -1,0 +1,68 @@
+'use client';
+
+import Link from 'next/link';
+import Image from 'next/image';
+import { CircleCheck, RotateCcw, Clock } from 'lucide-react';
+import { copy } from '@/lib/copy/id';
+import { mainNav } from '@/config/nav';
+import { formatFileSize } from '@/lib/format';
+import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
+import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
+import type { InspectionResult } from '@/types/inspection';
+
+interface ResultViewProps {
+  result: InspectionResult;
+  previewUrl: string;
+  fileName: string;
+  fileSize: number;
+  onRetry: () => void;
+}
+
+const historyHref = mainNav.find((item) => item.id === 'history')?.href ?? '/';
+
+export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: ResultViewProps) {
+  const info = result.outcome === 'diseased' ? result.info : undefined;
+
+  return (
+    <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+      <div className="xl:col-span-7 xl:col-start-6 xl:row-start-1">
+        <ResultStatusCard result={result} onRetry={onRetry} />
+      </div>
+
+      <div className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+        <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-card bg-brand-100">
+          <Image src={previewUrl} alt={copy.periksa.preview.alt} fill unoptimized className="object-cover" />
+        </span>
+        <p className="truncate text-sm text-ink-muted">
+          {fileName} &middot; {formatFileSize(fileSize)}
+        </p>
+      </div>
+
+      {info ? (
+        <div className="xl:col-span-7 xl:col-start-6 xl:row-start-2">
+          <DiseaseInfoCard info={info} />
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-3 xl:col-span-12 xl:row-start-3">
+        <p className="flex items-center gap-2 text-sm text-ink-muted">
+          <CircleCheck className="h-5 w-5 shrink-0 text-status-healthy" aria-hidden="true" />
+          {copy.periksa.result.saved}
+        </p>
+
+        {result.outcome === 'uncertain' ? null : (
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <button type="button" onClick={onRetry} className="btn-primary h-control px-6 text-base">
+              <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {copy.periksa.result.again}
+            </button>
+            <Link href={historyHref} className="btn-secondary h-control px-6 text-base">
+              <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {copy.periksa.result.history}
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
