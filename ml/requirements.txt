@@ -1,0 +1,9 @@
+lightning
+torchmetrics
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+pillow
+numpy
+pydantic

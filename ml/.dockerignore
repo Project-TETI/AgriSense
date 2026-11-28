@@ -1,0 +1,10 @@
+dataset/
+notebooks/
+tests/
+service/
+__pycache__/
+*.pyc
+*.pyo
+lightning_logs/
+.pytest_cache/
+.git/
