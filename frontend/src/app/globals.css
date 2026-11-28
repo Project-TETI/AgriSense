@@ -28,10 +28,11 @@
   --status-healthy-soft: 227 243 233;
   --status-healthy-ink: 14 85 49;
   --status-healthy-line: 167 216 187;
-  --status-caution: 166 95 0;
-  --status-caution-soft: 251 240 220;
-  --status-caution-ink: 122 70 0;
-  --status-caution-line: 230 192 137;
+  --status-caution: 242 194 0;
+  --status-caution-soft: 255 248 209;
+  /* Kuning solid tidak terbaca sebagai teks, jadi tinta proyek yang dipakai. */
+  --status-caution-ink: 13 46 40;
+  --status-caution-line: 235 208 90;
   --status-danger: 179 38 30;
   --status-danger-soft: 251 233 231;
   --status-danger-ink: 138 28 22;
@@ -181,8 +182,8 @@
   display: none;
 }
 
-/* 768–1279px: sidebar terbuka tampil sebagai overlay, tidak mendorong konten. */
-@media (min-width: 768px) and (max-width: 1279px) {
+/* 1024–1279px: sidebar terbuka tampil sebagai overlay, tidak mendorong konten. */
+@media (min-width: 1024px) and (max-width: 1279px) {
   [data-sidebar='open'] .app-sidebar {
     width: theme('spacing.rail');
   }
@@ -371,4 +372,28 @@
   .btn-secondary:active {
     transform: none;
   }
+}
+
+/* ---- Drawer navigasi mobile ---- */
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes drawer-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes drawer-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.app-drawer[open] {
+  animation: drawer-in 200ms ease-out;
+}
+.app-drawer[open]::backdrop {
+  animation: drawer-backdrop-in 200ms ease-out;
+}
+.app-drawer.is-closing {
+  animation: drawer-out 200ms ease-in forwards;
 }

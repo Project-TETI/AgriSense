@@ -31,10 +31,10 @@ export default async function DashboardPage() {
   ]);
 
   return (
-    <AppShell activeId={ACTIVE_NAV_ID}>
+    <AppShell activeId={ACTIVE_NAV_ID} userName={user.name}>
       <main
         id="konten-utama"
-        className="w-full max-w-shell space-y-5 pb-24 pt-4 md:pb-6 lg:pt-5"
+        className="w-full max-w-shell space-y-5 pb-8 pt-4 md:pb-6 lg:pt-5"
       >
         <OfflineBanner />
         <TopBar userName={user.name} now={new Date()} condition={condition} />

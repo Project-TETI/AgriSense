@@ -55,3 +55,44 @@ export interface FieldCondition {
 export interface DashboardUser {
   name: string;
 }
+
+/** ---- Hasil pemeriksaan untuk tampilan halaman Periksa ---- */
+
+export type InspectionOutcome = 'healthy' | 'diseased' | 'uncertain';
+
+export interface InspectionInfo {
+  about?: string;
+  cause?: string;
+  symptoms?: string;
+  actions?: string[];
+}
+
+export interface InspectionResult {
+  id: string;
+  outcome: InspectionOutcome;
+  plantName: string;
+  diseaseName?: string;
+  /** 0-100. */
+  confidencePercent: number;
+  catalogAvailable: boolean;
+  info?: InspectionInfo;
+}
+
+export type InspectionErrorKind =
+  | 'blurry'
+  | 'not_leaf'
+  | 'network'
+  | 'service'
+  | 'unauthorized'
+  | 'size'
+  | 'format';
+
+export class InspectionError extends Error {
+  readonly kind: InspectionErrorKind;
+
+  constructor(kind: InspectionErrorKind) {
+    super(kind);
+    this.name = 'InspectionError';
+    this.kind = kind;
+  }
+}

@@ -12,7 +12,7 @@ const STEP_KEYS = ['photo', 'check', 'result'] as const;
 export function StepIndicator({ current }: StepIndicatorProps) {
   return (
     <nav aria-label={copy.periksa.title} className="glass-1 rounded-card p-4 md:p-5">
-      <ol className="flex items-center gap-3">
+      <ol className="flex items-start gap-2 sm:items-center sm:gap-3">
         {STEP_KEYS.map((key, index) => {
           const step = index + 1;
           const isDone = step < current;
@@ -25,15 +25,20 @@ export function StepIndicator({ current }: StepIndicatorProps) {
               : 'bg-brand-100 text-ink-muted';
 
           return (
-            <li key={key} className={`flex min-w-0 items-center gap-3 ${isLast ? 'shrink-0' : 'flex-1'}`}>
-              <div className="flex min-w-0 items-center gap-3" aria-current={isActive ? 'step' : undefined}>
+            <li key={key} className={`flex min-w-0 items-start gap-2 sm:items-center sm:gap-3 ${isLast ? 'flex-1 sm:flex-none sm:shrink-0' : 'flex-1'}`}>
+              <div
+                className="flex min-w-0 flex-1 flex-col items-center gap-1.5 sm:flex-none sm:flex-row sm:items-center sm:gap-3"
+                aria-current={isActive ? 'step' : undefined}
+              >
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-pill text-base font-bold ${circleClass}`}
                 >
                   {isDone ? <Check className="h-5 w-5" aria-hidden="true" /> : step}
                 </span>
-                <span className="min-w-0">
-                  <span className={`block truncate text-base font-semibold ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
+                <span className="min-w-0 text-center sm:text-left">
+                  <span
+                    className={`block text-sm sm:truncate sm:text-base ${isActive ? 'font-semibold text-ink' : 'text-ink-muted'}`}
+                  >
                     {copy.periksa.steps[key].label}
                   </span>
                   <span className="hidden truncate text-sm text-ink-muted sm:block">
@@ -41,7 +46,9 @@ export function StepIndicator({ current }: StepIndicatorProps) {
                   </span>
                 </span>
               </div>
-              {isLast ? null : <span aria-hidden="true" className="hidden h-px flex-1 bg-brand-200 sm:block" />}
+              {isLast ? null : (
+                <span aria-hidden="true" className="mt-5 h-px flex-1 bg-brand-200 sm:mt-0" />
+              )}
             </li>
           );
         })}

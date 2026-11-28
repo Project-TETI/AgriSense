@@ -2,24 +2,39 @@
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { upload } from '@/config/upload';
+import { copy } from '@/lib/copy/id';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
-import { StepIndicator } from '@/components/periksa/StepIndicator';
+import { submitInspection } from '@/services/inspection';
+import { InspectionError, type InspectionErrorKind, type InspectionResult } from '@/types/inspection';
+import { ProfileMenu } from '@/components/layout/ProfileMenu';
+import { StepIndicator, type StepNumber } from '@/components/periksa/StepIndicator';
 import { UploadDropzone } from '@/components/periksa/UploadDropzone';
 import { PhotoPreview } from '@/components/periksa/PhotoPreview';
 import { PhotoTips } from '@/components/periksa/PhotoTips';
+import { CheckingState } from '@/components/periksa/CheckingState';
+import { ResultView } from '@/components/periksa/ResultView';
+import { FailureDialog, isResendFailure } from '@/components/periksa/FailureDialog';
 
 interface PeriksaFlowProps {
-  /** Tahap Memeriksa dan Hasil dipasang menyusul. */
-  onContinue?: () => void;
+  userName: string;
 }
 
-function noop() {}
+type Stage = 'pick' | 'checking' | 'result' | 'failed';
 
-export function PeriksaFlow({ onContinue = noop }: PeriksaFlowProps) {
+const STEP_OF: Record<Stage, StepNumber> = { pick: 1, checking: 2, result: 3, failed: 1 };
+const INLINE_KINDS: InspectionErrorKind[] = ['size', 'format'];
+
+export function PeriksaFlow({ userName }: PeriksaFlowProps) {
   const { file, previewUrl, error, select, clear } = usePhotoPicker();
+  const [stage, setStage] = useState<Stage>('pick');
+  const [result, setResult] = useState<InspectionResult | null>(null);
+  const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const isResult = stage === 'result' && result !== null;
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
     select(event.target.files?.[0] ?? null);
@@ -32,44 +47,111 @@ export function PeriksaFlow({ onContinue = noop }: PeriksaFlowProps) {
     select(event.dataTransfer.files?.[0] ?? null);
   }
 
-  function onDragOver(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setIsDragging(true);
+  function resetToPick() {
+    setFailure(null);
+    setResult(null);
+    setStage('pick');
+    clear();
+  }
+
+  async function submit(target: File) {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setFailure(null);
+    setStage('checking');
+    try {
+      setResult(await submitInspection(target, controller.signal));
+      setStage('result');
+    } catch (cause) {
+      if (controller.signal.aborted) {
+        setStage('pick');
+        return;
+      }
+      const kind = cause instanceof InspectionError ? cause.kind : 'service';
+      if (INLINE_KINDS.includes(kind)) {
+        clear();
+        setStage('pick');
+        return;
+      }
+      setFailure(kind);
+      setStage('failed');
+    }
+  }
+
+  function onFailureAction() {
+    if (failure && isResendFailure(failure) && file) {
+      void submit(file);
+      return;
+    }
+    resetToPick();
   }
 
   return (
     <>
-      <StepIndicator current={1} />
-
-      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
-        <div
-          className="glass-1 min-h-panel rounded-card p-4 md:p-5 xl:col-span-7"
-          onDragOver={onDragOver}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={onDrop}
-        >
-          {file && previewUrl ? (
-            <PhotoPreview
-              previewUrl={previewUrl}
-              fileName={file.name}
-              fileSize={file.size}
-              onContinue={onContinue}
-              onChange={clear}
-            />
-          ) : (
-            <UploadDropzone
-              error={error}
-              isDragging={isDragging}
-              onPick={() => pickRef.current?.click()}
-              onCapture={() => captureRef.current?.click()}
-            />
-          )}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-ink">
+            {isResult ? copy.periksa.result.title : copy.periksa.title}
+          </h1>
+          <p className="mt-1 text-base text-ink-muted">
+            {isResult ? copy.periksa.result.subtitle : copy.periksa.subtitle}
+          </p>
         </div>
+        <span className="hidden lg:block">
+          <ProfileMenu userName={userName} />
+        </span>
+      </header>
 
-        <div className="xl:col-span-5">
-          <PhotoTips />
+      <StepIndicator current={STEP_OF[stage]} />
+
+      {isResult && result && previewUrl && file ? (
+        <ResultView
+          result={result}
+          previewUrl={previewUrl}
+          fileName={file.name}
+          fileSize={file.size}
+          onRetry={resetToPick}
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+          <div
+            className="glass-1 min-h-panel rounded-card p-4 md:p-5 xl:col-span-7"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={onDrop}
+          >
+            {stage === 'checking' && previewUrl ? (
+              <CheckingState previewUrl={previewUrl} onCancel={() => abortRef.current?.abort()} />
+            ) : file && previewUrl ? (
+              <PhotoPreview
+                previewUrl={previewUrl}
+                fileName={file.name}
+                fileSize={file.size}
+                onContinue={() => void submit(file)}
+                onChange={clear}
+              />
+            ) : (
+              <UploadDropzone
+                error={error}
+                isDragging={isDragging}
+                onPick={() => pickRef.current?.click()}
+                onCapture={() => captureRef.current?.click()}
+              />
+            )}
+          </div>
+
+          <div className="xl:col-span-5">
+            <PhotoTips />
+          </div>
         </div>
-      </div>
+      )}
+
+      {stage === 'failed' && failure ? (
+        <FailureDialog kind={failure} previewUrl={previewUrl} onAction={onFailureAction} />
+      ) : null}
 
       <input ref={pickRef} type="file" accept={upload.accept} onChange={onInputChange} className="hidden" />
       <input

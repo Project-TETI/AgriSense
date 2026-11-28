@@ -51,6 +51,7 @@ const config: Config = {
         nav: ['0.9375rem', { lineHeight: '1.25rem' }],
         title: ['1.125rem', { lineHeight: '1.5rem' }],
         lg: ['1.25rem', { lineHeight: '1.75rem' }],
+        heading: ['1.5rem', { lineHeight: '2rem' }],
         xl: ['1.75rem', { lineHeight: '2.125rem' }],
         '2xl': ['2rem', { lineHeight: '2.375rem' }],
       },
