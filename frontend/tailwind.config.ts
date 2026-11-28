@@ -1,43 +1,73 @@
-import type { Config } from "tailwindcss";
+import type { Config } from 'tailwindcss';
+
+/** Satu sumber token: nilai mentah ada di CSS variables (globals.css). */
+const withAlpha = (variable: string) => `rgb(var(${variable}) / <alpha-value>)`;
 
 const config: Config = {
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        forest: {
-          900: '#0F332E',
-          850: '#143F3A',
-          800: '#184F48',
-          700: '#20635B',
-          600: '#2B7A70',
+        brand: {
+          50: withAlpha('--brand-50'),
+          100: withAlpha('--brand-100'),
+          200: withAlpha('--brand-200'),
+          300: withAlpha('--brand-300'),
+          400: withAlpha('--brand-400'),
+          500: withAlpha('--brand-500'),
+          600: withAlpha('--brand-600'),
+          700: withAlpha('--brand-700'),
+          800: withAlpha('--brand-800'),
+          900: withAlpha('--brand-900'),
         },
-        mint: {
-          50: '#F4FAF7',
-          100: '#E7F5EF',
-          200: '#CBEBDD',
-          300: '#A4DCC5',
-          400: '#64BE9F',
-          500: '#38A783',
-          600: '#268767',
+        ink: {
+          DEFAULT: withAlpha('--ink'),
+          muted: withAlpha('--ink-muted'),
         },
-        surface: {
-          light: '#EAF5F0',
-          card: 'rgba(255, 255, 255, 0.72)',
-          border: 'rgba(255, 255, 255, 0.65)',
+        line: withAlpha('--line'),
+        status: {
+          healthy: withAlpha('--status-healthy'),
+          'healthy-soft': withAlpha('--status-healthy-soft'),
+          'healthy-ink': withAlpha('--status-healthy-ink'),
+          'healthy-line': withAlpha('--status-healthy-line'),
+          caution: withAlpha('--status-caution'),
+          'caution-soft': withAlpha('--status-caution-soft'),
+          'caution-ink': withAlpha('--status-caution-ink'),
+          'caution-line': withAlpha('--status-caution-line'),
+          danger: withAlpha('--status-danger'),
+          'danger-soft': withAlpha('--status-danger-soft'),
+          'danger-ink': withAlpha('--status-danger-ink'),
+          'danger-line': withAlpha('--status-danger-line'),
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+      },
+      // Lima ukuran saja: 12 / 14 / 16 / 20 / 28 / 32.
+      fontSize: {
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+        nav: ['0.9375rem', { lineHeight: '1.25rem' }],
+        title: ['1.125rem', { lineHeight: '1.5rem' }],
+        lg: ['1.25rem', { lineHeight: '1.75rem' }],
+        xl: ['1.75rem', { lineHeight: '2.125rem' }],
+        '2xl': ['2rem', { lineHeight: '2.375rem' }],
+      },
+      borderRadius: {
+        item: '0.875rem',
+        card: '1.25rem',
+        pill: '9999px',
       },
       boxShadow: {
-        'glass': '0 8px 32px 0 rgba(24, 79, 72, 0.05)',
-        'card-subtle': '0 4px 20px -2px rgba(24, 79, 72, 0.06)',
+        1: '0 1px 2px rgb(var(--shadow-rgb) / 0.06), 0 2px 8px rgb(var(--shadow-rgb) / 0.05)',
+        2: '0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 12px 32px rgb(var(--shadow-rgb) / 0.08)',
       },
+      maxWidth: { shell: '1360px', heroText: '440px' },
+      spacing: { sidebar: '272px', rail: '80px', mascot: '190px', control: '3.25rem' },
+      minHeight: { touch: '44px', hero: '220px', panel: '28rem' },
+      minWidth: { touch: '44px' },
+      transitionDuration: { DEFAULT: '150ms' },
     },
   },
   plugins: [],

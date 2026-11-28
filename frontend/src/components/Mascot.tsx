@@ -2,25 +2,13 @@
 
 import React from 'react';
 
-interface MascotProps {
-  isSmiling?: boolean;
-}
-
-export const Mascot: React.FC<MascotProps> = ({ isSmiling = false }) => {
+/** Ekspresi dikendalikan CSS lewat variabel --smile pada kartu hero. */
+export const Mascot: React.FC = () => {
   return (
-    <div className="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center select-none">
-      {/* Encouraging Speech Bubble Pill */}
-      <div 
-        className={`absolute -top-2 right-0 bg-white/95 px-3 py-1 rounded-full shadow-md border border-white text-[11px] font-bold text-forest-800 z-20 flex items-center gap-1.5 transition-all duration-300 ${
-          isSmiling ? 'scale-105 shadow-lg border-emerald-300/60' : ''
-        }`}
-      >
-        <span>Siap bantu!</span> 🌿
-      </div>
-
+    <div className="relative h-full w-full" aria-hidden="true">
       {/* Mascot SVG with floating animation */}
       <svg 
-        className="w-full h-full filter drop-shadow-xl" 
+        className="h-full w-full" 
         fill="none" 
         viewBox="0 0 280 280" 
         xmlns="http://www.w3.org/2000/svg"
@@ -147,14 +135,7 @@ export const Mascot: React.FC<MascotProps> = ({ isSmiling = false }) => {
           </g>
 
           {/* Kawaii Rosy Cheeks */}
-          <g 
-            id="blush-cheeks"
-            className="transition-transform duration-300 ease-in-out"
-            style={{
-              transform: isSmiling ? 'scale(1.15)' : 'scale(1)',
-              transformOrigin: '136px 174px',
-            }}
-          >
+          <g id="blush-cheeks" className="mascot-blush">
             <ellipse cx="84" cy="174" rx="14" ry="9" transform="rotate(-5 84 174)" fill="url(#kawaiiBlush)" />
             <ellipse cx="188" cy="174" rx="14" ry="9" transform="rotate(5 188 174)" fill="url(#kawaiiBlush)" />
             {/* Freckle stars */}
@@ -179,8 +160,7 @@ export const Mascot: React.FC<MascotProps> = ({ isSmiling = false }) => {
                 cy="151" 
                 r="1.8" 
                 fill="#FFFFFF" 
-                className="transition-opacity duration-300"
-                style={{ opacity: isSmiling ? 0.9 : 0 }} 
+                className="mascot-sparkle"
               />
             </g>
             {/* Right Eye */}
@@ -196,8 +176,7 @@ export const Mascot: React.FC<MascotProps> = ({ isSmiling = false }) => {
                 cy="151" 
                 r="1.8" 
                 fill="#FFFFFF" 
-                className="transition-opacity duration-300"
-                style={{ opacity: isSmiling ? 0.9 : 0 }} 
+                className="mascot-sparkle"
               />
             </g>
           </g>
@@ -205,27 +184,13 @@ export const Mascot: React.FC<MascotProps> = ({ isSmiling = false }) => {
           {/* Mouth and Smile Expressions with smooth 200-300ms transition */}
           <g id="mouth-and-smile">
             {/* Default gentle sweet smile */}
-            <g 
-              className="transition-all duration-300 ease-in-out"
-              style={{
-                opacity: isSmiling ? 0 : 1,
-                transform: isSmiling ? 'scale(0.85)' : 'scale(1)',
-                transformOrigin: '136px 172px',
-              }}
-            >
+            <g className="mascot-mouth mascot-mouth-neutral">
               <path d="M127 168 C131 178 141 178 145 168" stroke="#0C291B" strokeWidth="3.5" strokeLinecap="round" fill="#991E3B" />
               <path d="M131 172 C134 176 138 176 141 172" fill="#FF7A95" />
             </g>
 
             {/* Hovered responsive beaming happy smile */}
-            <g 
-              className="transition-all duration-300 ease-in-out"
-              style={{
-                opacity: isSmiling ? 1 : 0,
-                transform: isSmiling ? 'scale(1)' : 'scale(0.85)',
-                transformOrigin: '136px 172px',
-              }}
-            >
+            <g className="mascot-mouth mascot-mouth-smile">
               {/* Joyful open mouth curve */}
               <path 
                 d="M124 167 C125 183 147 183 148 167 Z" 

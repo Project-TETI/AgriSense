@@ -1,19 +1,32 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { copy } from '@/lib/copy/id';
+import { SIDEBAR_INIT_SCRIPT } from '@/lib/sidebar-state';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AgriSense - Dasbor AI Kesehatan Tanaman',
-  description: 'Deteksi dini kesehatan tanaman padi, cabai & tomat Anda dengan akurasi AI terkini.',
+  title: `${copy.app.name} — ${copy.app.tagline}`,
+  description: copy.hero.subtitle,
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#1E6150',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
-      <body className="flex min-h-screen overflow-x-hidden antialiased select-none p-4 md:p-6 lg:p-7 gap-6 bg-gradient-to-br from-[#E8F5F2] via-[#DCEDE8] to-[#E5F5F0]">
+    <html lang="id" data-sidebar="open">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen overflow-x-hidden">
+        <a
+          href="#konten-utama"
+          className="surface-accent sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:px-4 focus:py-3 focus:text-sm focus:font-bold"
+        >
+          {copy.app.skipToContent}
+        </a>
         {children}
       </body>
     </html>
