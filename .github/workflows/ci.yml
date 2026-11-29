@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   compose:
-    name: Validate Docker Compose
+    name: Validate Docker Compose & Ops Scripts
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -32,12 +32,32 @@ jobs:
       - name: Validate Compose with Example Env File
         run: docker compose --env-file .env.docker.example config -q
 
+      - name: Validate Production Compose Configuration
+        run: docker compose -f docker-compose.prod.yml --env-file .env.prod.example config -q
+
+      - name: Validate Operations Scripts Syntax
+        run: bash -n scripts/provision-vm.sh scripts/deploy.sh scripts/monitor.sh
+
   frontend:
     name: Frontend SSR Check & Image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Resolve Image Metadata
+        id: meta
+        run: |
+          repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -58,28 +78,45 @@ jobs:
         working-directory: frontend
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_USE_MOCK: 'false'
         run: npm run build
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Frontend Image Tagged with Commit SHA
+      - name: Log in to GitHub Container Registry
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Publish Frontend Image
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
-          push: false
-          load: true
-          tags: agrisense-frontend:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_USE_MOCK=false
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          load: ${{ steps.meta.outputs.push != 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-frontend:${{ github.sha }}
+            ${{ steps.meta.outputs.prefix }}-frontend:${{ github.ref_name }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
       - name: Verify Frontend Image Tag
-        run: docker image inspect agrisense-frontend:${{ github.sha }} >/dev/null
+        if: steps.meta.outputs.push != 'true'
+        run: docker image inspect "${{ steps.meta.outputs.prefix }}-frontend:${{ github.sha }}" >/dev/null
 
   backend:
     name: Backend Go Check, DB Tests & Image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     services:
       postgres:
         image: postgres:16-alpine
@@ -97,6 +134,17 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Resolve Image Metadata
+        id: meta
+        run: |
+          repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -122,26 +170,51 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Backend Image Tagged with Commit SHA
+      - name: Log in to GitHub Container Registry
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Publish Backend Image
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           file: ./backend/Dockerfile
-          push: false
-          load: true
-          tags: agrisense-backend:${{ github.sha }}
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          load: ${{ steps.meta.outputs.push != 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-backend:${{ github.sha }}
+            ${{ steps.meta.outputs.prefix }}-backend:${{ github.ref_name }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
       - name: Verify Backend Image Tag
-        run: docker image inspect agrisense-backend:${{ github.sha }} >/dev/null
+        if: steps.meta.outputs.push != 'true'
+        run: docker image inspect "${{ steps.meta.outputs.prefix }}-backend:${{ github.sha }}" >/dev/null
 
   ml:
     name: ML Source Check, Tests & Image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Resolve Image Metadata
+        id: meta
+        run: |
+          repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -166,16 +239,27 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build ML Image Tagged with Commit SHA
+      - name: Log in to GitHub Container Registry
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Publish ML Image
         uses: docker/build-push-action@v6
         with:
           context: ./ml
           file: ./ml/Dockerfile
-          push: false
-          load: true
-          tags: agrisense-ml:${{ github.sha }}
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          load: ${{ steps.meta.outputs.push != 'true' }}
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-ml:${{ github.sha }}
+            ${{ steps.meta.outputs.prefix }}-ml:${{ github.ref_name }}
           cache-from: type=gha,scope=ml
           cache-to: type=gha,mode=max,scope=ml
 
       - name: Verify ML Image Tag
-        run: docker image inspect agrisense-ml:${{ github.sha }} >/dev/null
+        if: steps.meta.outputs.push != 'true'
+        run: docker image inspect "${{ steps.meta.outputs.prefix }}-ml:${{ github.sha }}" >/dev/null
