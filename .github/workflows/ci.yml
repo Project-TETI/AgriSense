@@ -52,7 +52,10 @@ jobs:
         id: meta
         run: |
           repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          raw_ref="${{ github.head_ref || github.ref_name }}"
+          safe_tag=$(printf '%s' "${raw_ref}" | tr '[:upper:]/' '[:lower:]-' | tr -cd 'a-z0-9._-')
           echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          echo "branch_tag=${safe_tag}" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
             echo "push=true" >> "$GITHUB_OUTPUT"
           else
@@ -103,7 +106,7 @@ jobs:
           load: ${{ steps.meta.outputs.push != 'true' }}
           tags: |
             ${{ steps.meta.outputs.prefix }}-frontend:${{ github.sha }}
-            ${{ steps.meta.outputs.prefix }}-frontend:${{ github.ref_name }}
+            ${{ steps.meta.outputs.prefix }}-frontend:${{ steps.meta.outputs.branch_tag }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
@@ -139,7 +142,10 @@ jobs:
         id: meta
         run: |
           repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          raw_ref="${{ github.head_ref || github.ref_name }}"
+          safe_tag=$(printf '%s' "${raw_ref}" | tr '[:upper:]/' '[:lower:]-' | tr -cd 'a-z0-9._-')
           echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          echo "branch_tag=${safe_tag}" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
             echo "push=true" >> "$GITHUB_OUTPUT"
           else
@@ -187,7 +193,7 @@ jobs:
           load: ${{ steps.meta.outputs.push != 'true' }}
           tags: |
             ${{ steps.meta.outputs.prefix }}-backend:${{ github.sha }}
-            ${{ steps.meta.outputs.prefix }}-backend:${{ github.ref_name }}
+            ${{ steps.meta.outputs.prefix }}-backend:${{ steps.meta.outputs.branch_tag }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
@@ -209,7 +215,10 @@ jobs:
         id: meta
         run: |
           repo_lc=$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          raw_ref="${{ github.head_ref || github.ref_name }}"
+          safe_tag=$(printf '%s' "${raw_ref}" | tr '[:upper:]/' '[:lower:]-' | tr -cd 'a-z0-9._-')
           echo "prefix=ghcr.io/${repo_lc}" >> "$GITHUB_OUTPUT"
+          echo "branch_tag=${safe_tag}" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; }; then
             echo "push=true" >> "$GITHUB_OUTPUT"
           else
@@ -256,7 +265,7 @@ jobs:
           load: ${{ steps.meta.outputs.push != 'true' }}
           tags: |
             ${{ steps.meta.outputs.prefix }}-ml:${{ github.sha }}
-            ${{ steps.meta.outputs.prefix }}-ml:${{ github.ref_name }}
+            ${{ steps.meta.outputs.prefix }}-ml:${{ steps.meta.outputs.branch_tag }}
           cache-from: type=gha,scope=ml
           cache-to: type=gha,mode=max,scope=ml
 
