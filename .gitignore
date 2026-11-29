@@ -7,4 +7,6 @@ lightning_logs/
 .env.*
 !.env.example
 !.env.docker.example
+!.env.prod.example
+.previous_image_tag
 backend/data/inspections/
