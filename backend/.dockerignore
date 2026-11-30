@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+data/inspections/
+*_test.go
+.git/

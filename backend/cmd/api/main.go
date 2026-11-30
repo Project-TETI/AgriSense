@@ -62,7 +62,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Invalid inspection storage configuration")
 	}
-	inspectionHandler := inspection.NewHandler(db, mlClient, storage, diseaseService)
+	inspectionHandler := inspection.NewHandler(db, mlClient, storage, diseaseService, authConfig.JWTSecret)
 
 	userRepo := repository.NewUserRepository(db)
 	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
@@ -87,7 +87,12 @@ func main() {
 		apiV1.GET("/diseases", diseaseHandler.GetDiseases)
 		apiV1.GET("/plants/:plant_name/diseases/:class_name", diseaseHandler.GetDiseaseByPlantAndClass)
 		apiV1.POST("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), inspectionHandler.Create)
-		apiV1.GET("/inspections/:id/image", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Image)
+		apiV1.GET("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.List)
+		apiV1.GET("/inspections/summary", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Summary)
+		apiV1.GET("/inspections/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Map)
+		apiV1.GET("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Get)
+		apiV1.DELETE("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Delete)
+		apiV1.GET("/inspections/:id/image", inspectionHandler.Image)
 	}
 
 	port := os.Getenv("PORT")

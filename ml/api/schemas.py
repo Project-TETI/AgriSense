@@ -1,5 +1,21 @@
 from typing import List
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
+
+
+class ErrorDetail(BaseModel):
+    error_code: str = Field(..., description="Machine-readable error code")
+    message: str = Field(..., description="Human-readable error description")
+
+
+class MLAPIError(HTTPException):
+    def __init__(self, status_code: int, error_code: str, message: str):
+        super().__init__(
+            status_code=status_code,
+            detail={"error_code": error_code, "message": message},
+        )
+        self.error_code = error_code
+        self.message = message
 
 
 class PredictResponse(BaseModel):

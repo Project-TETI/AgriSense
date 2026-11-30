@@ -84,33 +84,82 @@ func required(value string, max int) bool {
 	return strings.TrimSpace(value) != "" && (max == 0 || len([]rune(value)) <= max)
 }
 
-type Counts struct{ PlantsCreated, PlantsSkipped, DiseasesCreated, DiseasesSkipped int64 }
+type Counts struct {
+	PlantsCreated, PlantsUpdated, PlantsSkipped       int64
+	DiseasesCreated, DiseasesUpdated, DiseasesSkipped int64
+}
+
+type Options struct {
+	UpdateExisting bool
+}
 
 func Apply(db *gorm.DB, plants []Plant) (Counts, error) {
+	return ApplyWithOptions(db, plants, Options{})
+}
+
+func ApplyWithOptions(db *gorm.DB, plants []Plant, opts Options) (Counts, error) {
 	var counts Counts
 	err := db.Transaction(func(tx *gorm.DB) error {
 		for _, input := range plants {
 			plant := domain.Plant{Name: input.Name, DisplayName: input.DisplayName, Description: input.Description}
-			result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "name"}}, DoNothing: true}).Omit(clause.Associations).Create(&plant)
-			if result.Error != nil {
-				return result.Error
+			var existingPlant domain.Plant
+			err := tx.Where("name = ?", input.Name).First(&existingPlant).Error
+			if err != nil && err != gorm.ErrRecordNotFound {
+				return err
 			}
-			counts.PlantsCreated += result.RowsAffected
-			counts.PlantsSkipped += 1 - result.RowsAffected
-			if result.RowsAffected == 0 {
-				plant = domain.Plant{}
-				if err := tx.Where("name = ?", input.Name).First(&plant).Error; err != nil {
+			if err == gorm.ErrRecordNotFound {
+				if err := tx.Omit(clause.Associations).Create(&plant).Error; err != nil {
 					return err
 				}
-			}
-			for _, item := range input.Diseases {
-				disease := domain.Disease{PlantID: plant.ID, ClassName: item.ClassName, DisplayName: item.DisplayName, Cause: item.Cause, Description: item.Description, Symptoms: item.Symptoms, Recommendation: item.Recommendation}
-				result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "plant_id"}, {Name: "class_name"}}, DoNothing: true}).Omit(clause.Associations).Create(&disease)
-				if result.Error != nil {
-					return result.Error
+				counts.PlantsCreated++
+			} else if opts.UpdateExisting {
+				if err := tx.Model(&existingPlant).Updates(map[string]any{
+					"display_name": input.DisplayName,
+					"description":  input.Description,
+				}).Error; err != nil {
+					return err
 				}
-				counts.DiseasesCreated += result.RowsAffected
-				counts.DiseasesSkipped += 1 - result.RowsAffected
+				plant = existingPlant
+				counts.PlantsUpdated++
+			} else {
+				plant = existingPlant
+				counts.PlantsSkipped++
+			}
+
+			for _, item := range input.Diseases {
+				var existingDisease domain.Disease
+				err := tx.Where("plant_id = ? AND class_name = ?", plant.ID, item.ClassName).First(&existingDisease).Error
+				if err != nil && err != gorm.ErrRecordNotFound {
+					return err
+				}
+				if err == gorm.ErrRecordNotFound {
+					disease := domain.Disease{
+						PlantID:        plant.ID,
+						ClassName:      item.ClassName,
+						DisplayName:    item.DisplayName,
+						Cause:          item.Cause,
+						Description:    item.Description,
+						Symptoms:       item.Symptoms,
+						Recommendation: item.Recommendation,
+					}
+					if err := tx.Omit(clause.Associations).Create(&disease).Error; err != nil {
+						return err
+					}
+					counts.DiseasesCreated++
+				} else if opts.UpdateExisting {
+					if err := tx.Model(&existingDisease).Updates(map[string]any{
+						"display_name":   item.DisplayName,
+						"cause":          item.Cause,
+						"description":    item.Description,
+						"symptoms":       item.Symptoms,
+						"recommendation": item.Recommendation,
+					}).Error; err != nil {
+						return err
+					}
+					counts.DiseasesUpdated++
+				} else {
+					counts.DiseasesSkipped++
+				}
 			}
 		}
 		return nil

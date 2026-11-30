@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+import os
 
-from .schemas import HealthResponse, PredictResponse, SupportedPlantsResponse
+from fastapi import FastAPI, File, Form, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+
+from .predictor import InvalidPlantError, ModelUnavailableError, model_service
+from .schemas import HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
 from .validator import validate_image_upload
-from .predictor import ModelUnavailableError, model_service
 
 
 @asynccontextmanager
@@ -17,16 +20,22 @@ app = FastAPI(
     title="AgriSense ML Inference Service",
     description="Multi-plant leaf disease detection service",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ML_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
 
 @app.get("/api/v1/ml/health", response_model=HealthResponse, tags=["Health"])
@@ -34,7 +43,7 @@ async def health_check():
     return HealthResponse(
         status="healthy",
         available_plants=model_service.get_available_plants(),
-        device=str(model_service.device)
+        device=str(model_service.device),
     )
 
 
@@ -46,19 +55,23 @@ async def get_supported_plants():
 @app.post("/api/v1/ml/predict", response_model=PredictResponse, tags=["Inference"])
 async def predict_leaf_disease(
     file: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
-    plant: str = Form("tomato", description="Plant type: 'tomato', 'rice', 'corn'")
+    plant: str = Form("tomato", description="Plant type: e.g. 'tomato', 'rice', 'maize'"),
 ):
     image_bytes = await validate_image_upload(file)
     try:
-        class_name, confidence, status = model_service.predict(image_bytes, plant=plant)
+        class_name, confidence, status = await run_in_threadpool(
+            model_service.predict, image_bytes, plant=plant
+        )
+    except InvalidPlantError as e:
+        raise MLAPIError(400, "INVALID_PLANT", str(e)) from e
     except ModelUnavailableError as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        raise MLAPIError(503, "MODEL_UNAVAILABLE", str(e)) from e
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise MLAPIError(400, "INVALID_INPUT", str(e)) from e
 
     return PredictResponse(
-        plant=plant.lower(),
+        plant=plant.lower().strip(),
         class_name=class_name,
         confidence_score=confidence,
-        status=status
+        status=status,
     )

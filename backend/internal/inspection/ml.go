@@ -86,8 +86,14 @@ func (m *MLClient) Predict(ctx context.Context, plant, contentType string, image
 				Code string `json:"error_code"`
 			} `json:"detail"`
 		}
-		if resp.StatusCode == http.StatusUnprocessableEntity && json.Unmarshal(data, &failure) == nil && failure.Detail.Code == "BLURRY_IMAGE" {
-			return Prediction{}, &MLError{http.StatusUnprocessableEntity, "BLURRY_IMAGE"}
+		if resp.StatusCode == http.StatusUnprocessableEntity && json.Unmarshal(data, &failure) == nil {
+			switch failure.Detail.Code {
+			case "BLURRY_IMAGE", "NOT_LEAF":
+				return Prediction{}, &MLError{http.StatusUnprocessableEntity, failure.Detail.Code}
+			}
+		}
+		if resp.StatusCode == http.StatusRequestEntityTooLarge {
+			return Prediction{}, &MLError{http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE"}
 		}
 		if resp.StatusCode == http.StatusBadRequest {
 			return Prediction{}, &MLError{http.StatusBadRequest, "ML_INPUT_REJECTED"}
