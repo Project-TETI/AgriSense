@@ -1,6 +1,6 @@
 import { CheckCircle2, AlertTriangle, HelpCircle, ImageOff, type LucideIcon } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
-import type { Inspection } from '@/types/inspection';
+import type { HistoryStatus, Inspection } from '@/types/inspection';
 
 /** Nada visual PRD F2.1: hijau = sehat, kuning = kurang yakin, merah = sakit. */
 export type StatusTone = 'healthy' | 'uncertain' | 'sick' | 'neutral';
@@ -59,4 +59,14 @@ export function presentationForTone(tone: StatusTone): StatusPresentation {
 /** Nama penyakit untuk dibaca petani; null bila daun sehat. */
 export function diseaseLabelOf(inspection: Inspection): string | null {
   return inspection.disease_info?.display_name ?? null;
+}
+
+const HISTORY_TONE: Record<HistoryStatus, StatusTone> = {
+  healthy: 'healthy',
+  diseased: 'sick',
+  uncertain: 'uncertain',
+};
+
+export function presentationForHistory(status: HistoryStatus): StatusPresentation {
+  return PRESENTATION[HISTORY_TONE[status]];
 }

@@ -28,9 +28,10 @@ func TestBrowserSecurity(t *testing.T) {
 		{name: "native read", method: "GET", path: "/api/v1/auth/me", status: 200},
 		{name: "foreign read", method: "GET", path: "/api/v1/auth/me", origin: "https://evil.example", status: 403},
 		{name: "allowed preflight", method: "OPTIONS", path: "/api/v1/auth/login", origin: "https://app.example.com", preflightMethod: "POST", preflightHeaders: "content-type, X-CSRF-Protection", status: 204},
-		{name: "bearer preflight", method: "OPTIONS", path: "/api/v1/auth/me", origin: "https://app.example.com", preflightMethod: "GET", preflightHeaders: "Authorization", status: 204},
+		{name: "bearer preflight", method: "OPTIONS", path: "/api/v1/auth/me", origin: "https://app.example.com", preflightMethod: "GET", preflightHeaders: "Authorization, Accept", status: 204},
+		{name: "delete preflight", method: "OPTIONS", path: "/api/v1/inspections/123", origin: "https://app.example.com", preflightMethod: "DELETE", preflightHeaders: "Authorization", status: 204},
 		{name: "foreign preflight", method: "OPTIONS", path: "/api/v1/auth/login", origin: "https://evil.example", preflightMethod: "POST", status: 403},
-		{name: "bad method", method: "OPTIONS", path: "/api/v1/auth/login", origin: "https://app.example.com", preflightMethod: "DELETE", status: 403},
+		{name: "bad method", method: "OPTIONS", path: "/api/v1/auth/login", origin: "https://app.example.com", preflightMethod: "PUT", status: 403},
 		{name: "bad header", method: "OPTIONS", path: "/api/v1/auth/login", origin: "https://app.example.com", preflightMethod: "POST", preflightHeaders: "X-Unknown", status: 403},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

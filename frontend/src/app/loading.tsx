@@ -4,7 +4,7 @@ const SKELETON_ROWS = [1, 2, 3];
 
 export default function DashboardLoading() {
   return (
-    <main id="konten-utama" className="min-w-0 flex-1 space-y-4 px-4 pb-24 pt-4 md:px-5">
+    <main id="konten-utama" className="min-w-0 flex-1 space-y-4 px-4 pb-8 pt-4 md:px-5">
       <span role="status" className="sr-only">
         {copy.states.loading}
       </span>

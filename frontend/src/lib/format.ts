@@ -78,3 +78,30 @@ export function formatFileSize(bytes: number): string {
 export function formatTemperature(celsius: number): string {
   return `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format(celsius)}°C`;
 }
+
+const historyTimeFormat = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const historyDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+});
+const historyMonthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+
+/** Hanya jam untuk kelompok Hari ini / Kemarin, mis. "14.20". */
+export function formatHistoryTime(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return historyTimeFormat.format(parsed);
+}
+
+/** Tanggal dan jam untuk kelompok lain, mis. "Rabu, 25 Nov, 10.15". */
+export function formatHistoryDateTime(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return `${historyDateFormat.format(parsed)}, ${historyTimeFormat.format(parsed)}`;
+}
+
+/** Label kelompok bulan, mis. "Oktober 2026". */
+export function formatHistoryMonth(date: Date): string {
+  return historyMonthFormat.format(date);
+}

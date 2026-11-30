@@ -3,11 +3,22 @@ import { formatConfidence } from '@/lib/format';
 
 interface ConfidenceMeterProps {
   score: number;
+  /** Dipakai bila persen sudah tertulis di dekatnya: hanya batang, tanpa label dan tanpa peran. */
+  decorative?: boolean;
 }
 
 /** Isi bar selalu netral; warna status hanya dipakai di badge. */
-export function ConfidenceMeter({ score }: ConfidenceMeterProps) {
+export function ConfidenceMeter({ score, decorative = false }: ConfidenceMeterProps) {
   const percent = Math.round(Math.min(Math.max(score, 0), 1) * 100);
+
+  if (decorative) {
+    return (
+      <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-pill bg-brand-200">
+        <span className="block h-full rounded-pill bg-brand-600" style={{ width: `${percent}%` }} />
+      </span>
+    );
+  }
+
   return (
     <div className="w-full">
       <div className="flex items-baseline justify-between gap-2">

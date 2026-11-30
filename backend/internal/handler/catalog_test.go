@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Project-TETI/AgriSense/backend/internal/domain"
+	"github.com/Project-TETI/AgriSense/backend/internal/repository"
 	"github.com/Project-TETI/AgriSense/backend/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -17,12 +18,19 @@ type catalogStub struct {
 	err          error
 	listErr      error
 	filter       string
+	lastFilter   repository.DiseaseFilter
 	calls        int
 }
 
 func (s *catalogStub) GetAllDiseases(_ context.Context, filter string) ([]domain.Disease, error) {
 	s.calls++
 	s.filter = filter
+	return nil, s.listErr
+}
+func (s *catalogStub) GetDiseases(_ context.Context, filter repository.DiseaseFilter) ([]domain.Disease, error) {
+	s.calls++
+	s.filter = filter.PlantID
+	s.lastFilter = filter
 	return nil, s.listErr
 }
 func (s *catalogStub) GetDiseaseByPlantAndClass(_ context.Context, plant, class string) (*domain.Disease, error) {
@@ -80,6 +88,11 @@ func TestCatalogValidationAndLists(t *testing.T) {
 		{"/plant-error", 500, `"code":"INTERNAL_ERROR"`, false},
 		{"/diseases", 200, `"diseases":[]`, true},
 		{"/diseases?plant_id=" + validID, 200, `"diseases":[]`, true},
+		{"/diseases?plant=tomato&limit=3", 200, `"diseases":[]`, true},
+		{"/diseases?plant_id=" + validID + "&plant=tomato", 400, `"code":"INVALID_INPUT"`, false},
+		{"/diseases?plant=Tomato", 400, `"code":"INVALID_INPUT"`, false},
+		{"/diseases?limit=0", 400, `"code":"INVALID_INPUT"`, false},
+		{"/diseases?limit=101", 400, `"code":"INVALID_INPUT"`, false},
 		{"/diseases?plant_id=", 400, `"code":"INVALID_INPUT"`, false},
 		{"/diseases?plant_id=bad", 400, `"code":"INVALID_INPUT"`, false},
 		{"/diseases?plant_id=00000000-0000-0000-0000-000000000000", 400, `"code":"INVALID_INPUT"`, false},

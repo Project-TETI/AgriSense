@@ -59,7 +59,7 @@ export const copy = {
   },
   status: {
     healthy: 'Sehat',
-    uncertain: 'Kurang yakin',
+    uncertain: 'Belum pasti',
     sick: 'Sakit',
     rejected: 'Foto tidak terbaca',
   },
@@ -75,6 +75,50 @@ export const copy = {
     errorBody: 'Sambungan internet mungkin sedang lemah.',
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
+  },
+  riwayat: {
+    title: 'Riwayat Pemeriksaan',
+    subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
+    filterLabel: 'Saring menurut status',
+    filters: {
+      all: 'Semua',
+      sick: 'Sakit',
+      healthy: 'Sehat',
+      uncertain: 'Belum pasti',
+    },
+    sortLabel: 'Urutkan',
+    sort: {
+      newest: 'Terbaru',
+      oldest: 'Terlama',
+    },
+    groups: {
+      today: 'Hari ini',
+      yesterday: 'Kemarin',
+      week: 'Minggu ini',
+    },
+    /** {percent} diisi persen berformat id-ID. */
+    confidence: 'Yakin {percent}',
+    timeLabel: 'Waktu pemeriksaan',
+    openDetail: 'Buka hasil pemeriksaan',
+    /** {plant} diisi nama tanaman. */
+    photoAlt: 'Foto daun {plant}',
+    more: 'Tampilkan lebih banyak',
+    /** {shown} dan {total} diisi angka berformat id-ID. */
+    shown: 'Menampilkan {shown} dari {total}',
+    empty: {
+      title: 'Belum ada riwayat',
+      body: 'Hasil pemeriksaan daun Anda akan tersimpan di sini.',
+      action: 'Periksa Daun',
+    },
+    noResults: {
+      title: 'Belum ada pemeriksaan dengan status ini.',
+      action: 'Lihat Semua',
+    },
+    error: {
+      title: 'Riwayat belum bisa dimuat',
+      body: 'Ini bukan kesalahan Anda. Coba lagi sebentar.',
+      action: 'Coba Lagi',
+    },
   },
   periksa: {
     title: 'Periksa Daun',
@@ -111,6 +155,66 @@ export const copy = {
         poor: { title: 'Kurang baik', body: 'Jauh dan buram', alt: 'Foto tanaman dari jauh dan buram' },
       },
     },
+    checking: {
+      title: 'Sedang memeriksa daun…',
+      hint: 'Biasanya kurang dari 5 detik',
+      cancel: 'Batal',
+    },
+    result: {
+      title: 'Hasil Pemeriksaan',
+      subtitle: 'Daun Anda sudah diperiksa.',
+      plantLabel: 'Tanaman',
+      diseaseLabel: 'Penyakit',
+      saved: 'Tersimpan otomatis di Riwayat',
+      again: 'Periksa Lagi',
+      history: 'Lihat Riwayat',
+    },
+    outcome: {
+      diseased: 'Daun sakit',
+      healthy: 'Daun sehat',
+      healthyBody: 'Tidak ditemukan tanda penyakit',
+      uncertain: 'Belum pasti',
+      uncertainBody: 'Hasil belum meyakinkan. Coba foto ulang dengan cahaya lebih terang atau dari sudut lain.',
+      uncertainRetry: 'Coba Lagi',
+    },
+    info: {
+      about: 'Tentang penyakit ini',
+      cause: 'Penyebab',
+      symptoms: 'Gejala',
+      actions: 'Yang perlu dilakukan',
+    },
+    uncertainTips: {
+      light: { title: 'Cari tempat lebih terang', body: 'Gunakan cahaya matahari pagi dan hindari bayangan tubuh.' },
+      focus: { title: 'Dekatkan dan fokuskan', body: 'Pastikan urat daun terlihat tajam dan tidak goyang.' },
+      angle: { title: 'Foto satu daun dari sudut lain', body: 'Arahkan kamera tegak lurus ke permukaan atas daun.' },
+    },
+    failures: {
+      retry: 'Coba Lagi',
+      offlineBanner: 'Tidak ada koneksi internet',
+      photoAlt: 'Foto yang dipilih',
+      blurry: {
+        title: 'Gambar terlalu buram',
+        body: 'Foto kurang tajam sehingga belum bisa diperiksa. Pegang HP dengan stabil dan dekatkan ke daun.',
+        note: 'Foto ini tidak disimpan di Riwayat.',
+      },
+      notLeaf: {
+        title: 'Gambar tidak dikenali sebagai daun tanaman',
+        body: 'AgriSense memeriksa daun padi, cabai, dan tomat. Foto satu daun dari dekat.',
+      },
+      network: {
+        title: 'Koneksi terputus, coba lagi',
+        body: 'Foto belum terkirim. Pastikan sinyal atau internet aktif, lalu coba lagi.',
+      },
+      service: {
+        title: 'Layanan sedang mengalami gangguan. Coba beberapa saat lagi.',
+        body: 'Ini bukan kesalahan Anda.',
+      },
+      unauthorized: {
+        title: 'Silakan masuk dulu',
+        body: 'Masuk ke akun Anda untuk memeriksa daun.',
+        action: 'Masuk',
+      },
+    },
     preview: {
       heading: 'Foto sudah benar?',
       confirm: 'Lanjutkan',
@@ -125,6 +229,7 @@ export const copy = {
     diseases: 'Info Penyakit',
     settings: 'Pengaturan',
     help: 'Bantuan',
+    menu: 'Menu',
     open: 'Buka menu',
     close: 'Tutup menu',
     primary: 'Menu utama',

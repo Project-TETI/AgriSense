@@ -124,7 +124,7 @@ func TestInspectionFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandler(db, ml, storage, service.NewDiseaseService(repository.NewDiseaseRepository(db)))
+	h := NewHandler(db, ml, storage, service.NewDiseaseService(repository.NewDiseaseRepository(db)), strings.Repeat("x", 32))
 	secret := strings.Repeat("x", 32)
 	token, err := utils.GenerateAccessToken(user.ID, user.Email, user.Name, secret, time.Hour)
 	if err != nil {
@@ -229,6 +229,10 @@ func TestInspectionFlow(t *testing.T) {
 	if got := request(token, "tomato", img.Bytes()); got.Code != 422 || !strings.Contains(got.Body.String(), "BLURRY_IMAGE") {
 		t.Fatalf("blur: %d %s", got.Code, got.Body.String())
 	}
+	status, response = 422, `{"detail":{"error_code":"NOT_LEAF"}}`
+	if got := request(token, "tomato", img.Bytes()); got.Code != 422 || !strings.Contains(got.Body.String(), "NOT_LEAF") {
+		t.Fatalf("not leaf: %d %s", got.Code, got.Body.String())
+	}
 	status, response = 200, `{"plant":"tomato","class_name":"healthy","confidence_score":4,"status":"SUCCESS"}`
 	if got := request(token, "tomato", img.Bytes()); got.Code != 502 {
 		t.Fatalf("bad ML: %d %s", got.Code, got.Body.String())
@@ -256,5 +260,33 @@ func TestInspectionFlow(t *testing.T) {
 	after, err := filepath.Glob(filepath.Join(dir, "*"))
 	if err != nil || len(after) != len(before) {
 		t.Fatalf("cleanup: %v %v", after, err)
+	}
+}
+
+func TestMLClientForwardsNotLeafAndFileTooLarge(t *testing.T) {
+	var status int
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := NewMLClient(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	status, body = 422, `{"detail":{"error_code":"NOT_LEAF","message":"not a leaf"}}`
+	_, err = client.Predict(t.Context(), "tomato", "image/png", []byte("png"))
+	if err == nil || !strings.Contains(err.Error(), "NOT_LEAF") {
+		t.Fatalf("expected NOT_LEAF error, got %v", err)
+	}
+
+	status, body = 413, `{"detail":{"error_code":"FILE_TOO_LARGE"}}`
+	_, err = client.Predict(t.Context(), "tomato", "image/png", []byte("png"))
+	if err == nil || !strings.Contains(err.Error(), "FILE_TOO_LARGE") {
+		t.Fatalf("expected FILE_TOO_LARGE error, got %v", err)
 	}
 }

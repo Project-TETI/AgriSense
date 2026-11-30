@@ -28,7 +28,9 @@ export function TopBar({ userName, now, condition }: TopBarProps) {
           </span>
         ) : null}
         {features.notifications ? <NotificationBell /> : null}
-        <ProfileMenu userName={userName} />
+        <span className="hidden lg:block">
+          <ProfileMenu userName={userName} />
+        </span>
       </div>
     </header>
   );

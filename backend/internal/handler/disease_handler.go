@@ -4,10 +4,12 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"github.com/Project-TETI/AgriSense/backend/internal/repository"
 	"github.com/Project-TETI/AgriSense/backend/internal/service"
 )
 
@@ -22,7 +24,7 @@ func NewDiseaseHandler(diseaseService service.DiseaseService) *DiseaseHandler {
 }
 
 func (h *DiseaseHandler) GetDiseases(c *gin.Context) {
-	var plantID string
+	var filter repository.DiseaseFilter
 	if values, present := c.Request.URL.Query()["plant_id"]; present {
 		if len(values) != 1 {
 			catalogError(c, http.StatusBadRequest, "INVALID_INPUT", "Filter tanaman tidak valid")
@@ -33,9 +35,28 @@ func (h *DiseaseHandler) GetDiseases(c *gin.Context) {
 			catalogError(c, http.StatusBadRequest, "INVALID_INPUT", "Filter tanaman tidak valid")
 			return
 		}
-		plantID = id.String()
+		filter.PlantID = id.String()
 	}
-	diseases, err := h.diseaseService.GetAllDiseases(c.Request.Context(), plantID)
+	if values, present := c.Request.URL.Query()["plant"]; present {
+		if filter.PlantID != "" || len(values) != 1 || len(values[0]) > 100 || !catalogIdentifier.MatchString(values[0]) {
+			catalogError(c, http.StatusBadRequest, "INVALID_INPUT", "Filter tanaman tidak valid")
+			return
+		}
+		filter.PlantName = values[0]
+	}
+	if values, present := c.Request.URL.Query()["limit"]; present {
+		if len(values) != 1 {
+			catalogError(c, http.StatusBadRequest, "INVALID_INPUT", "Parameter limit tidak valid")
+			return
+		}
+		limit, err := strconv.Atoi(values[0])
+		if err != nil || limit < 1 || limit > 100 {
+			catalogError(c, http.StatusBadRequest, "INVALID_INPUT", "Parameter limit tidak valid")
+			return
+		}
+		filter.Limit = limit
+	}
+	diseases, err := h.diseaseService.GetDiseases(c.Request.Context(), filter)
 	if err != nil {
 		catalogError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 		return

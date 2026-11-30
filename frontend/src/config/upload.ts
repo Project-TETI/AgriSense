@@ -9,3 +9,13 @@ export const upload = {
   /** Nilai atribut accept pada <input type="file">. */
   accept: 'image/jpeg,image/png',
 } as const;
+
+/** Kode tanaman katalog backend (backend/data/catalog/tomato.json). */
+export const DEFAULT_PLANT_CODE = 'tomato';
+
+/** Kode tanaman -> nama yang dibaca petani. */
+export const PLANT_DISPLAY_NAMES: Record<string, string> = {
+  tomato: 'Tomat',
+  rice: 'Padi',
+  chili: 'Cabai',
+};

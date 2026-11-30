@@ -8,8 +8,15 @@ import (
 	"gorm.io/gorm"
 )
 
+type DiseaseFilter struct {
+	PlantID   string
+	PlantName string
+	Limit     int
+}
+
 type DiseaseRepository interface {
 	FindAll(ctx context.Context, plantID string) ([]domain.Disease, error)
+	FindFiltered(ctx context.Context, filter DiseaseFilter) ([]domain.Disease, error)
 	FindByPlantAndClass(ctx context.Context, plantName, className string) (*domain.Disease, error)
 }
 
@@ -22,12 +29,23 @@ func NewDiseaseRepository(db *gorm.DB) DiseaseRepository {
 }
 
 func (r *diseaseRepository) FindAll(ctx context.Context, plantID string) ([]domain.Disease, error) {
+	return r.FindFiltered(ctx, DiseaseFilter{PlantID: plantID})
+}
+
+func (r *diseaseRepository) FindFiltered(ctx context.Context, filter DiseaseFilter) ([]domain.Disease, error) {
 	var diseases []domain.Disease
 	query := r.db.WithContext(ctx).Preload("Plant")
-	if plantID != "" {
-		query = query.Where("plant_id = ?", plantID)
+	if filter.PlantID != "" {
+		query = query.Where("diseases.plant_id = ?", filter.PlantID)
 	}
-	err := query.Order("class_name").Order("id").Find(&diseases).Error
+	if filter.PlantName != "" {
+		query = query.Joins("JOIN plants ON plants.id = diseases.plant_id").Where("plants.name = ?", filter.PlantName)
+	}
+	query = query.Order("diseases.class_name").Order("diseases.id")
+	if filter.Limit > 0 {
+		query = query.Limit(filter.Limit)
+	}
+	err := query.Find(&diseases).Error
 	return diseases, err
 }
 
