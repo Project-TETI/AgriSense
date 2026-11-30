@@ -65,7 +65,7 @@ const config: Config = {
         2: '0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 12px 32px rgb(var(--shadow-rgb) / 0.08)',
       },
       maxWidth: { shell: '1360px', heroText: '440px' },
-      spacing: { sidebar: '272px', rail: '80px', mascot: '190px', control: '3.25rem' },
+      spacing: { sidebar: '248px', rail: '80px', mascot: '190px', control: '3.25rem' },
       minHeight: { touch: '44px', hero: '220px', panel: '28rem', row: '4.5rem' },
       minWidth: { touch: '44px' },
       transitionDuration: { DEFAULT: '150ms' },

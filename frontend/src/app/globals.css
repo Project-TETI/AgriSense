@@ -195,7 +195,7 @@
 .summary-figure + .summary-figure {
   border-left: 1px solid rgb(var(--line));
 }
-@container (max-width: 400px) {
+@container (max-width: 300px) {
   .summary-figures { grid-template-columns: minmax(0, 1fr); }
   .summary-figure + .summary-figure {
     border-left: 0;
