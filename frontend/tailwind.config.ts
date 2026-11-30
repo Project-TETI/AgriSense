@@ -66,7 +66,7 @@ const config: Config = {
       },
       maxWidth: { shell: '1360px', heroText: '440px' },
       spacing: { sidebar: '272px', rail: '80px', mascot: '190px', control: '3.25rem' },
-      minHeight: { touch: '44px', hero: '220px', panel: '28rem' },
+      minHeight: { touch: '44px', hero: '220px', panel: '28rem', row: '4.5rem' },
       minWidth: { touch: '44px' },
       transitionDuration: { DEFAULT: '150ms' },
       keyframes: {

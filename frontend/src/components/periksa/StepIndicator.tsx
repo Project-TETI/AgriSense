@@ -12,7 +12,7 @@ const STEP_KEYS = ['photo', 'check', 'result'] as const;
 export function StepIndicator({ current }: StepIndicatorProps) {
   return (
     <nav aria-label={copy.periksa.title} className="glass-1 rounded-card p-4 md:p-5">
-      <ol className="flex items-start gap-2 sm:items-center sm:gap-3">
+      <ol className="flex items-start justify-center gap-2 sm:items-center sm:gap-3">
         {STEP_KEYS.map((key, index) => {
           const step = index + 1;
           const isDone = step < current;
@@ -25,9 +25,9 @@ export function StepIndicator({ current }: StepIndicatorProps) {
               : 'bg-brand-100 text-ink-muted';
 
           return (
-            <li key={key} className={`flex min-w-0 items-start gap-2 sm:items-center sm:gap-3 ${isLast ? 'flex-1 sm:flex-none sm:shrink-0' : 'flex-1'}`}>
+            <li key={key} className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
               <div
-                className="flex min-w-0 flex-1 flex-col items-center gap-1.5 sm:flex-none sm:flex-row sm:items-center sm:gap-3"
+                className="flex min-w-0 flex-col items-center gap-1.5 sm:flex-row sm:items-center sm:gap-3"
                 aria-current={isActive ? 'step' : undefined}
               >
                 <span
@@ -37,17 +37,20 @@ export function StepIndicator({ current }: StepIndicatorProps) {
                 </span>
                 <span className="min-w-0 text-center sm:text-left">
                   <span
-                    className={`block text-sm sm:truncate sm:text-base ${isActive ? 'font-semibold text-ink' : 'text-ink-muted'}`}
+                    className={`block text-sm font-bold sm:text-base ${isActive || isDone ? 'text-ink' : 'text-ink-muted'}`}
                   >
                     {copy.periksa.steps[key].label}
                   </span>
-                  <span className="hidden truncate text-sm text-ink-muted sm:block">
+                  <span className="hidden whitespace-nowrap text-sm text-ink-muted sm:block">
                     {copy.periksa.steps[key].hint}
                   </span>
                 </span>
               </div>
               {isLast ? null : (
-                <span aria-hidden="true" className="mt-5 h-px flex-1 bg-brand-200 sm:mt-0" />
+                <span
+                  aria-hidden="true"
+                  className="mt-5 h-px w-10 shrink-0 bg-brand-200 sm:mt-0 sm:w-24 lg:w-56 xl:w-80"
+                />
               )}
             </li>
           );

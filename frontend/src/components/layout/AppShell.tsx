@@ -47,7 +47,7 @@ export function AppShell({ activeId, userName, children }: AppShellProps) {
         onOpen={() => setIsDrawerOpen(true)}
       />
 
-      <div className="flex min-h-screen lg:gap-6 lg:pl-6 xl:gap-8 xl:pl-8">
+      <div className="flex min-h-screen lg:gap-6 lg:pl-6 xl:gap-8 xl:pl-8 2xl:gap-10 2xl:pl-10">
         <SidebarNav activeId={activeId} isOpen={isOpen} onToggle={() => setOpen(!isOpen)} />
 
         <button
@@ -58,7 +58,7 @@ export function AppShell({ activeId, userName, children }: AppShellProps) {
           className="app-sidebar-backdrop fixed inset-0 z-40 bg-brand-900/30"
         />
 
-        <div className="min-w-0 flex-1 px-4 lg:px-0 lg:pr-6 xl:pr-8">{children}</div>
+        <div className="min-w-0 flex-1 px-4 lg:px-0 lg:pr-6 xl:pr-8 2xl:pr-10">{children}</div>
       </div>
 
       <MobileDrawer

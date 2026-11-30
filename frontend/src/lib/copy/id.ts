@@ -59,7 +59,7 @@ export const copy = {
   },
   status: {
     healthy: 'Sehat',
-    uncertain: 'Kurang yakin',
+    uncertain: 'Belum pasti',
     sick: 'Sakit',
     rejected: 'Foto tidak terbaca',
   },
@@ -75,6 +75,50 @@ export const copy = {
     errorBody: 'Sambungan internet mungkin sedang lemah.',
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
+  },
+  riwayat: {
+    title: 'Riwayat Pemeriksaan',
+    subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
+    filterLabel: 'Saring menurut status',
+    filters: {
+      all: 'Semua',
+      sick: 'Sakit',
+      healthy: 'Sehat',
+      uncertain: 'Belum pasti',
+    },
+    sortLabel: 'Urutkan',
+    sort: {
+      newest: 'Terbaru',
+      oldest: 'Terlama',
+    },
+    groups: {
+      today: 'Hari ini',
+      yesterday: 'Kemarin',
+      week: 'Minggu ini',
+    },
+    /** {percent} diisi persen berformat id-ID. */
+    confidence: 'Yakin {percent}',
+    timeLabel: 'Waktu pemeriksaan',
+    openDetail: 'Buka hasil pemeriksaan',
+    /** {plant} diisi nama tanaman. */
+    photoAlt: 'Foto daun {plant}',
+    more: 'Tampilkan lebih banyak',
+    /** {shown} dan {total} diisi angka berformat id-ID. */
+    shown: 'Menampilkan {shown} dari {total}',
+    empty: {
+      title: 'Belum ada riwayat',
+      body: 'Hasil pemeriksaan daun Anda akan tersimpan di sini.',
+      action: 'Periksa Daun',
+    },
+    noResults: {
+      title: 'Belum ada pemeriksaan dengan status ini.',
+      action: 'Lihat Semua',
+    },
+    error: {
+      title: 'Riwayat belum bisa dimuat',
+      body: 'Ini bukan kesalahan Anda. Coba lagi sebentar.',
+      action: 'Coba Lagi',
+    },
   },
   periksa: {
     title: 'Periksa Daun',

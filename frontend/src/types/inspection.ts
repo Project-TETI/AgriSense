@@ -96,3 +96,33 @@ export class InspectionError extends Error {
     this.kind = kind;
   }
 }
+
+/** ---- Riwayat pemeriksaan (halaman /riwayat) ---- */
+
+export type HistoryStatus = 'healthy' | 'diseased' | 'uncertain';
+
+export interface HistoryItem {
+  id: string;
+  plantName: string;
+  /** Nama hasil yang dibaca petani: nama penyakit, "Daun sehat", atau "Belum pasti". */
+  resultName: string;
+  status: HistoryStatus;
+  /** 0-100. */
+  confidencePercent: number;
+  /** ISO-8601. */
+  createdAt: string;
+  thumbnailUrl?: string;
+}
+
+export interface HistoryCounts {
+  all: number;
+  sakit: number;
+  sehat: number;
+  belumPasti: number;
+}
+
+export interface HistoryPage {
+  items: HistoryItem[];
+  total: number;
+  counts: HistoryCounts;
+}
