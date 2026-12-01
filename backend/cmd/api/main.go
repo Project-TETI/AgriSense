@@ -50,17 +50,9 @@ func main() {
 	if err != nil {
 		log.Fatal("Invalid ML service configuration")
 	}
-	storageDir := os.Getenv("INSPECTION_STORAGE_DIR")
-	if storageDir == "" {
-		storageDir = "data/inspections"
-	}
-	containerURL := os.Getenv("AZURE_BLOB_CONTAINER_SAS_URL")
-	if os.Getenv("GIN_MODE") == "release" && containerURL == "" {
-		log.Fatal("Azure Blob storage is required in release mode")
-	}
-	storage, err := inspection.NewStorage(storageDir, containerURL)
+	storage, err := inspection.NewStorageFromEnv()
 	if err != nil {
-		log.Fatal("Invalid inspection storage configuration")
+		log.Fatalf("Invalid inspection storage configuration: %v", err)
 	}
 	inspectionHandler := inspection.NewHandler(db, mlClient, storage, diseaseService, authConfig.JWTSecret)
 
