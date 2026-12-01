@@ -65,7 +65,7 @@ func newAuthTestDB(t *testing.T) authTestDB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Inspection{}); err != nil {
+	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Location{}, &domain.Inspection{}); err != nil {
 		t.Fatal(err)
 	}
 	return authTestDB{db: db, admin: admin, schema: schema}
