@@ -8,9 +8,9 @@ interface DiseaseGridProps {
 export function DiseaseGrid({ diseases }: DiseaseGridProps) {
   return (
     <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-      {diseases.map((disease) => (
+      {diseases.map((disease, index) => (
         <li key={disease.id} className="flex">
-          <DiseaseCard disease={disease} />
+          <DiseaseCard disease={disease} priority={index === 0} />
         </li>
       ))}
     </ul>
