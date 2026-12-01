@@ -362,6 +362,58 @@
   justify-content: flex-end;
 }
 
+.monitoring-map .leaflet-container {
+  height: 100%;
+  min-height: 26rem;
+  font: inherit;
+}
+.monitoring-marker-icon {
+  border: 0;
+  background: transparent;
+}
+.monitoring-map-marker {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 0.3);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+.monitoring-map-marker > span {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.35);
+}
+.monitoring-map-marker--healthy { background: rgb(var(--status-healthy)); }
+.monitoring-map-marker--sick { background: rgb(var(--status-danger)); }
+.monitoring-map-marker--uncertain { background: rgb(var(--status-caution)); }
+.monitoring-map-marker--unknown { background: rgb(var(--ink-muted)); }
+.monitoring-map-marker--selected {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 4px rgb(var(--brand-700) / 0.22), 0 3px 10px rgb(var(--shadow-rgb) / 0.32);
+}
+.monitoring-legend-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.28);
+}
+.monitoring-legend-dot--healthy { background: rgb(var(--status-healthy)); }
+.monitoring-legend-dot--sick { background: rgb(var(--status-danger)); }
+.monitoring-legend-dot--uncertain { background: rgb(var(--status-caution)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .monitoring-map-marker { transition: none; }
+}
+
 @media (min-width: 768px) {
   .history-row {
     grid-template-columns: auto minmax(0, 1fr) 7.5rem 9rem auto;

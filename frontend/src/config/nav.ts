@@ -1,4 +1,4 @@
-import { Home, Camera, Clock, BookOpen, HelpCircle, type LucideIcon } from 'lucide-react';
+import { Home, Camera, Clock, MapPinned, BookOpen, HelpCircle, type LucideIcon } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 
 export interface NavItem {
@@ -13,6 +13,7 @@ export const mainNav: NavItem[] = [
   { id: 'home', label: copy.nav.home, href: '/', icon: Home },
   { id: 'inspect', label: copy.nav.inspect, href: '/periksa', icon: Camera, isPrimary: true },
   { id: 'history', label: copy.nav.history, href: '/riwayat', icon: Clock },
+  { id: 'monitoring', label: copy.nav.monitoring, href: '/peta-monitoring', icon: MapPinned },
   { id: 'diseases', label: copy.nav.diseases, href: '/penyakit', icon: BookOpen },
 ];
 

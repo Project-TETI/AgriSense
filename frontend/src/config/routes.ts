@@ -5,6 +5,7 @@ export const routes = {
   register: '/registrasi',
   periksa: '/periksa',
   riwayat: '/riwayat',
+  monitoring: '/peta-monitoring',
   /** Detail satu pemeriksaan. */
   riwayatDetail: (id: string) => `/riwayat/${encodeURIComponent(id)}`,
   penyakit: '/penyakit',

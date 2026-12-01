@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { copy } from '@/lib/copy/id';
 import { SIDEBAR_INIT_SCRIPT } from '@/lib/sidebar-state';
+import 'leaflet/dist/leaflet.css';
 import './globals.css';
 
 export const metadata: Metadata = {
