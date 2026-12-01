@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
@@ -33,8 +33,18 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const submitInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const isResult = stage === 'result' && result !== null;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
     select(event.target.files?.[0] ?? null);
@@ -55,14 +65,20 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
   }
 
   async function submit(target: File) {
+    if (submitInFlightRef.current) return;
+
     const controller = new AbortController();
+    submitInFlightRef.current = true;
     abortRef.current = controller;
     setFailure(null);
     setStage('checking');
     try {
-      setResult(await submitInspection(target, controller.signal));
+      const submitted = await submitInspection(target, controller.signal);
+      if (!mountedRef.current || controller.signal.aborted) return;
+      setResult(submitted);
       setStage('result');
     } catch (cause) {
+      if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
         return;
@@ -75,6 +91,9 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
       }
       setFailure(kind);
       setStage('failed');
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      submitInFlightRef.current = false;
     }
   }
 

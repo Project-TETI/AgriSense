@@ -1,5 +1,6 @@
 import { DEFAULT_PLANT_CODE } from '@/config/upload';
 import { getAccessToken } from '@/lib/auth-token';
+import { isMockMode } from '@/lib/mock-mode';
 import { isDemoKey, resolveMockInspection, MOCK_DELAY_MS, type DemoKey } from '@/mocks/inspection';
 import {
   toInspectionError,
@@ -9,13 +10,11 @@ import {
 } from '@/services/mappers/inspection';
 import { InspectionError, type InspectionResult } from '@/types/inspection';
 
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
+const USE_MOCK = isMockMode(false);
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 const CLIENT_TIMEOUT_MS = 30_000;
 
-export function isMockMode(): boolean {
-  return USE_MOCK;
-}
+export { isMockMode } from '@/lib/mock-mode';
 
 /** Kunci demo hanya dibaca di mode mock. */
 export function readDemoKey(): DemoKey | null {

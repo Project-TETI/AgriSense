@@ -1,24 +1,21 @@
 import {
   mockDiseaseGuides,
   mockFieldCondition,
-  mockInspections,
-  mockSummary,
   mockUser,
 } from '@/mocks/dashboard';
+import { isMockMode } from '@/lib/mock-mode';
 import type {
-  DashboardSummary,
   DashboardUser,
   DiseaseGuide,
   FieldCondition,
-  Inspection,
 } from '@/types/inspection';
 
 function isMockEnabled(): boolean {
-  const raw =
+  const value =
     typeof window === 'undefined'
-      ? (process.env.USE_MOCK ?? process.env.NEXT_PUBLIC_USE_MOCK)
+      ? process.env.USE_MOCK ?? process.env.NEXT_PUBLIC_USE_MOCK
       : process.env.NEXT_PUBLIC_USE_MOCK;
-  return raw !== 'false';
+  return isMockMode(true, value);
 }
 
 function getApiBaseUrl(): string {
@@ -37,17 +34,6 @@ async function getJson<T>(path: string): Promise<T> {
     throw new Error(`Permintaan gagal: ${response.status}`);
   }
   return (await response.json()) as T;
-}
-
-export async function getDashboardSummary(): Promise<DashboardSummary> {
-  if (isMockEnabled()) return mockSummary;
-  return getJson<DashboardSummary>('/api/v1/inspections/summary');
-}
-
-export async function getRecentInspections(limit: number): Promise<Inspection[]> {
-  if (isMockEnabled()) return mockInspections.slice(0, limit);
-  const payload = await getJson<{ data: Inspection[] }>(`/api/v1/inspections?limit=${limit}`);
-  return payload.data;
 }
 
 export async function getDiseaseGuides(limit: number): Promise<DiseaseGuide[]> {

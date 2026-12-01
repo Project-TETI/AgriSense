@@ -1,4 +1,6 @@
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== 'false';
+import { isMockMode } from '@/lib/mock-mode';
+
+const USE_MOCK = isMockMode(true);
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
 /** Kunci sesi klien; dalam mode mock inilah yang dikosongkan saat keluar. */

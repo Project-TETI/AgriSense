@@ -6,13 +6,14 @@ import {
 } from '@/config/history';
 import { mockHistory } from '@/mocks/history';
 import { toHistoryItem } from '@/services/mappers/history';
+import { isMockMode } from '@/lib/mock-mode';
 import type { HistoryCounts, HistoryItem, HistoryPage, Inspection } from '@/types/inspection';
 
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== 'false';
+const USE_MOCK = isMockMode(true);
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
 /** Peragaan keadaan tampilan; hanya hidup saat NEXT_PUBLIC_USE_MOCK bernilai 'true'. */
-export const DEMO_ENABLED = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
+export const DEMO_ENABLED = isMockMode(false);
 
 export type HistoryDemo = 'kosong' | 'filter-kosong' | 'gagal' | 'memuat';
 
