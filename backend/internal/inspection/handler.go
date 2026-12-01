@@ -27,13 +27,13 @@ import (
 type Handler struct {
 	db        *gorm.DB
 	ml        *MLClient
-	storage   *Storage
+	storage   ObjectStorage
 	diseases  service.DiseaseService
 	jwtSecret string
 	now       func() time.Time
 }
 
-func NewHandler(db *gorm.DB, ml *MLClient, storage *Storage, diseases service.DiseaseService, jwtSecret string) *Handler {
+func NewHandler(db *gorm.DB, ml *MLClient, storage ObjectStorage, diseases service.DiseaseService, jwtSecret string) *Handler {
 	return &Handler{
 		db:        db,
 		ml:        ml,
@@ -144,10 +144,7 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 	key := uuid.NewString() + "." + format
 	if err := h.storage.Put(c.Request.Context(), key, "image/"+format, data); err != nil {
-		// shortcut: a lost Azure upload response may leave an orphan; add reconciliation before production.
-		if h.storage.container != nil {
-			log.Printf("inspection upload may need reconciliation for key=%s", key)
-		}
+		log.Printf("inspection upload failed for key=%s", key)
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
