@@ -91,7 +91,7 @@ export function NavList({ activeId, labelClass = '', className = '', onNavigate 
 
 export function AccountList({ labelClass = '', className = '', onNavigate }: ListProps) {
   return (
-    <nav aria-label={copy.nav.settings} className={className}>
+    <nav aria-label={copy.nav.menu} className={className}>
       <ul className="flex flex-col gap-2">
         {accountNav.map((item) => (
           <li key={item.id}>

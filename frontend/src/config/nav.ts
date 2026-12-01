@@ -1,4 +1,4 @@
-import { Home, Camera, Clock, BookOpen, Settings, HelpCircle, type LucideIcon } from 'lucide-react';
+import { Home, Camera, Clock, BookOpen, HelpCircle, type LucideIcon } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 
 export interface NavItem {
@@ -6,7 +6,6 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Aksi utama: ditonjolkan di tengah menu bawah. */
   isPrimary?: boolean;
 }
 
@@ -18,6 +17,5 @@ export const mainNav: NavItem[] = [
 ];
 
 export const accountNav: NavItem[] = [
-  { id: 'settings', label: copy.nav.settings, href: '/pengaturan', icon: Settings },
   { id: 'help', label: copy.nav.help, href: '/bantuan', icon: HelpCircle },
 ];

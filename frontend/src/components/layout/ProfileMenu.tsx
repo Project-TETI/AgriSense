@@ -7,15 +7,18 @@ import { copy } from '@/lib/copy/id';
 import { accountNav } from '@/config/nav';
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 import { useLogout } from '@/hooks/useLogout';
+import { useAuth } from '@/components/auth/AuthProvider';
 
 interface ProfileMenuProps {
-  userName: string;
+  userName?: string;
 }
 
 const ITEM_CLASS =
   'flex min-h-touch w-full items-center gap-3 rounded-item px-3 text-sm font-semibold transition-colors';
 
 export function ProfileMenu({ userName }: ProfileMenuProps) {
+  const { user } = useAuth();
+  const displayName = user?.name ?? userName ?? '';
   const [isOpen, setIsOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export function ProfileMenu({ userName }: ProfileMenuProps) {
         className="glass-2 flex min-h-touch items-center gap-2 rounded-pill px-3 text-sm font-semibold text-ink transition-colors"
       >
         <UserRound className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">{userName}</span>
+        <span className="hidden sm:inline">{displayName}</span>
         <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
       </button>
 

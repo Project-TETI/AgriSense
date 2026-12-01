@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
@@ -15,16 +15,12 @@ import { CheckingState } from '@/components/periksa/CheckingState';
 import { ResultView } from '@/components/periksa/ResultView';
 import { FailureDialog, isResendFailure } from '@/components/periksa/FailureDialog';
 
-interface PeriksaFlowProps {
-  userName: string;
-}
-
 type Stage = 'pick' | 'checking' | 'result' | 'failed';
 
 const STEP_OF: Record<Stage, StepNumber> = { pick: 1, checking: 2, result: 3, failed: 1 };
 const INLINE_KINDS: InspectionErrorKind[] = ['size', 'format'];
 
-export function PeriksaFlow({ userName }: PeriksaFlowProps) {
+export function PeriksaFlow() {
   const { file, previewUrl, error, select, clear } = usePhotoPicker();
   const [stage, setStage] = useState<Stage>('pick');
   const [result, setResult] = useState<InspectionResult | null>(null);
@@ -33,8 +29,18 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const submitInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const isResult = stage === 'result' && result !== null;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
     select(event.target.files?.[0] ?? null);
@@ -55,14 +61,24 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
   }
 
   async function submit(target: File) {
+    if (submitInFlightRef.current) return;
+
     const controller = new AbortController();
+    submitInFlightRef.current = true;
     abortRef.current = controller;
     setFailure(null);
     setStage('checking');
     try {
-      setResult(await submitInspection(target, controller.signal));
+      const submitted = await submitInspection(target, controller.signal);
+      if (!mountedRef.current) return;
+      if (controller.signal.aborted) {
+        setStage('pick');
+        return;
+      }
+      setResult(submitted);
       setStage('result');
     } catch (cause) {
+      if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
         return;
@@ -75,6 +91,9 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
       }
       setFailure(kind);
       setStage('failed');
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      submitInFlightRef.current = false;
     }
   }
 
@@ -98,7 +117,7 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
           </p>
         </div>
         <span className="hidden lg:block">
-          <ProfileMenu userName={userName} />
+          <ProfileMenu />
         </span>
       </header>
 
@@ -112,6 +131,13 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
           fileSize={file.size}
           onRetry={resetToPick}
         />
+      ) : stage === 'checking' && previewUrl && file ? (
+        <CheckingState
+          previewUrl={previewUrl}
+          fileName={file.name}
+          fileSize={file.size}
+          onCancel={() => abortRef.current?.abort()}
+        />
       ) : (
         <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
           <div
@@ -123,9 +149,7 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
             onDragLeave={() => setIsDragging(false)}
             onDrop={onDrop}
           >
-            {stage === 'checking' && previewUrl ? (
-              <CheckingState previewUrl={previewUrl} onCancel={() => abortRef.current?.abort()} />
-            ) : file && previewUrl ? (
+            {file && previewUrl ? (
               <PhotoPreview
                 previewUrl={previewUrl}
                 fileName={file.name}

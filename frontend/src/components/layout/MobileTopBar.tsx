@@ -11,13 +11,12 @@ interface MobileTopBarProps {
   onOpen: () => void;
 }
 
-/** Bar atas lengket; menggantikan sidebar di bawah breakpoint lg. */
 export const MobileTopBar = forwardRef<HTMLButtonElement, MobileTopBarProps>(function MobileTopBar(
   { isDrawerOpen, drawerId, onOpen },
   ref,
 ) {
   return (
-    <div className="glass-1 sticky top-0 z-30 flex items-center justify-between gap-3 rounded-none border-x-0 border-t-0 px-4 py-2 lg:hidden">
+    <div className="sticky top-0 z-30 flex items-center justify-between gap-3 rounded-none border-b border-white/70 bg-brand-50 px-4 py-2 shadow-1 lg:hidden">
       <Link href="/" aria-label={copy.app.name} className="flex min-h-touch items-center gap-2">
         <span className="surface-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-item">
           <Leaf className="h-5 w-5" aria-hidden="true" />

@@ -1,9 +1,8 @@
-import { PLANT_DISPLAY_NAMES } from '@/config/upload';
+import { confidencePercent, formatPredictionClass } from '@/lib/format';
 import {
   InspectionError,
   type InspectionInfo,
   type InspectionResult,
-  type InspectionStatus,
 } from '@/types/inspection';
 
 /** Kelas yang menandakan daun sehat (ml/weights/<plant>/class_names.json). */
@@ -13,21 +12,26 @@ const HEALTHY_CLASS = 'healthy';
 export interface DiseaseInfoDto {
   class_name: string;
   display_name: string;
-  cause: string | null;
-  description: string | null;
+  cause: string;
+  description: string;
   symptoms: string | null;
-  recommendation: string | null;
+  recommendation: string;
 }
+
+type InspectionResponseStatus = 'SUCCESS' | 'UNCERTAIN';
 
 export interface InspectionResponseDto {
   inspection_id: string;
   plant: string;
+  plant_display_name: string;
   predicted_class: string;
   confidence_score: number;
-  status: InspectionStatus;
+  status: InspectionResponseStatus;
   disease_info: DiseaseInfoDto | null;
   catalog_available: boolean | null;
   image_url: string;
+  latitude: number | null;
+  longitude: number | null;
   created_at: string;
   message?: string;
 }
@@ -36,15 +40,54 @@ export interface ApiErrorDto {
   error?: { code?: string; message?: string };
 }
 
-function prettifyClassName(className: string): string {
-  return className
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function splitLines(value: string | null): string[] | undefined {
+function isDiseaseInfoDto(value: unknown): value is DiseaseInfoDto {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.class_name === 'string' &&
+    typeof value.display_name === 'string' &&
+    typeof value.cause === 'string' &&
+    typeof value.description === 'string' &&
+    (value.symptoms === null || typeof value.symptoms === 'string') &&
+    typeof value.recommendation === 'string'
+  );
+}
+
+function isNullableFiniteNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+export function isInspectionResponseDto(value: unknown): value is InspectionResponseDto {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.inspection_id === 'string' &&
+    value.inspection_id.length > 0 &&
+    typeof value.plant === 'string' &&
+    typeof value.plant_display_name === 'string' &&
+    typeof value.predicted_class === 'string' &&
+    value.predicted_class.length > 0 &&
+    typeof value.confidence_score === 'number' &&
+    Number.isFinite(value.confidence_score) &&
+    value.confidence_score >= 0 &&
+    value.confidence_score <= 1 &&
+    ((value.status === 'SUCCESS' && value.predicted_class !== 'unknown') ||
+      (value.status === 'UNCERTAIN' && value.predicted_class === 'unknown')) &&
+    (value.disease_info === null || isDiseaseInfoDto(value.disease_info)) &&
+    (value.catalog_available === null || typeof value.catalog_available === 'boolean') &&
+    typeof value.image_url === 'string' &&
+    value.image_url.length > 0 &&
+    isNullableFiniteNumber(value.latitude) &&
+    isNullableFiniteNumber(value.longitude) &&
+    typeof value.created_at === 'string' &&
+    !Number.isNaN(Date.parse(value.created_at)) &&
+    (!('message' in value) || typeof value.message === 'string')
+  );
+}
+
+function splitLines(value: string): string[] | undefined {
   if (!value) return undefined;
   const lines = value
     .split('\n')
@@ -55,8 +98,8 @@ function splitLines(value: string | null): string[] | undefined {
 
 function toInfo(dto: DiseaseInfoDto): InspectionInfo | undefined {
   const info: InspectionInfo = {
-    about: dto.description ?? undefined,
-    cause: dto.cause ?? undefined,
+    about: dto.description || undefined,
+    cause: dto.cause || undefined,
     symptoms: dto.symptoms ?? undefined,
     actions: splitLines(dto.recommendation),
   };
@@ -65,15 +108,15 @@ function toInfo(dto: DiseaseInfoDto): InspectionInfo | undefined {
 }
 
 export function toInspectionResult(dto: InspectionResponseDto): InspectionResult {
-  const plantName = PLANT_DISPLAY_NAMES[dto.plant] ?? prettifyClassName(dto.plant);
-  const confidencePercent = Math.round(Math.min(Math.max(dto.confidence_score, 0), 1) * 100);
+  const plantName = dto.plant_display_name;
+  const confidence = confidencePercent(dto.confidence_score);
 
   if (dto.status === 'UNCERTAIN') {
-    return { id: dto.inspection_id, outcome: 'uncertain', plantName, confidencePercent, catalogAvailable: false };
+    return { id: dto.inspection_id, outcome: 'uncertain', plantName, confidencePercent: confidence, catalogAvailable: false };
   }
 
   if (dto.predicted_class === HEALTHY_CLASS) {
-    return { id: dto.inspection_id, outcome: 'healthy', plantName, confidencePercent, catalogAvailable: true };
+    return { id: dto.inspection_id, outcome: 'healthy', plantName, confidencePercent: confidence, catalogAvailable: true };
   }
 
   const catalogAvailable = dto.catalog_available === true && dto.disease_info !== null;
@@ -81,11 +124,11 @@ export function toInspectionResult(dto: InspectionResponseDto): InspectionResult
     id: dto.inspection_id,
     outcome: 'diseased',
     plantName,
-    confidencePercent,
+    confidencePercent: confidence,
     catalogAvailable,
     diseaseName: catalogAvailable
-      ? (dto.disease_info?.display_name ?? prettifyClassName(dto.predicted_class))
-      : prettifyClassName(dto.predicted_class),
+      ? (dto.disease_info?.display_name ?? formatPredictionClass(dto.predicted_class))
+      : formatPredictionClass(dto.predicted_class),
     info: catalogAvailable && dto.disease_info ? toInfo(dto.disease_info) : undefined,
   };
 }

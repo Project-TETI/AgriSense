@@ -28,7 +28,7 @@ export const photoTips: PhotoTipConfig[] = [
 export const samplePhotos: SamplePhotoConfig[] = [
   {
     key: 'good',
-    src: '/images/bercak-daun.jpg',
+    src: '/images/contoh-daun-baik.png',
     icon: Check,
     cardClass: 'border-status-healthy-line bg-status-healthy-soft',
     markerClass: 'bg-status-healthy',
@@ -36,7 +36,7 @@ export const samplePhotos: SamplePhotoConfig[] = [
   },
   {
     key: 'poor',
-    src: '/images/embun-tepung.jpg',
+    src: '/images/contoh-daun-kurang-baik.png',
     icon: X,
     cardClass: 'border-status-danger-line bg-status-danger-soft',
     markerClass: 'bg-status-danger',

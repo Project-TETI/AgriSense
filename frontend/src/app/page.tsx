@@ -6,54 +6,48 @@ import { SummaryPanel } from '@/components/dashboard/SummaryPanel';
 import { WeeklyChart } from '@/components/dashboard/WeeklyChart';
 import { DiseaseTips } from '@/components/dashboard/DiseaseTips';
 import { RecentInspections } from '@/components/dashboard/RecentInspections';
+import { mockWeeklyActivity } from '@/mocks/dashboard';
 import {
-  getCurrentUser,
-  getDashboardSummary,
   getDiseaseGuides,
   getFieldCondition,
-  getRecentInspections,
 } from '@/services/dashboard';
 
 /** Sapaan & tanggal relatif dihitung per permintaan, bukan saat build. */
 export const dynamic = 'force-dynamic';
 
 const ACTIVE_NAV_ID = 'home';
-const RECENT_LIMIT = 3;
 const GUIDE_LIMIT = 3;
 
 export default async function DashboardPage() {
-  const [user, condition, summary, inspections, guides] = await Promise.all([
-    getCurrentUser(),
+  const [condition, guides] = await Promise.all([
     getFieldCondition(),
-    getDashboardSummary(),
-    getRecentInspections(RECENT_LIMIT),
     getDiseaseGuides(GUIDE_LIMIT),
   ]);
 
   return (
-    <AppShell activeId={ACTIVE_NAV_ID} userName={user.name}>
+    <AppShell activeId={ACTIVE_NAV_ID}>
       <main
         id="konten-utama"
         className="w-full max-w-shell space-y-5 pb-8 pt-4 md:pb-6 lg:pt-5"
       >
         <OfflineBanner />
-        <TopBar userName={user.name} now={new Date()} condition={condition} />
+        <TopBar now={new Date()} condition={condition} />
 
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Hero />
           </div>
           <div className="lg:col-span-5">
-            <SummaryPanel summary={summary} />
+            <SummaryPanel />
           </div>
         </div>
 
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <RecentInspections inspections={inspections} />
+            <RecentInspections />
           </div>
           <div className="lg:col-span-5">
-            <WeeklyChart points={summary.weeklyActivity} />
+            <WeeklyChart points={mockWeeklyActivity} />
           </div>
         </div>
 
