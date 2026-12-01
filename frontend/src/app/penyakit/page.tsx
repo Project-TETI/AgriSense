@@ -5,7 +5,6 @@ import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { DiseaseListView } from '@/components/penyakit/DiseaseListView';
 import { DiseaseCardSkeleton } from '@/components/penyakit/DiseaseCardSkeleton';
 import { SkeletonRegion } from '@/components/ui/Skeleton';
-import { getCurrentUser } from '@/services/dashboard';
 import { copy } from '@/lib/copy/id';
 
 export const dynamic = 'force-dynamic';
@@ -27,10 +26,8 @@ function ListFallback() {
 }
 
 export default async function PenyakitPage() {
-  const user = await getCurrentUser();
-
   return (
-    <AppShell activeId={ACTIVE_NAV_ID} userName={user.name}>
+    <AppShell activeId={ACTIVE_NAV_ID}>
       <main id="konten-utama" className="w-full max-w-shell space-y-5 pb-8 pt-4 md:pb-6 lg:pt-5">
         <OfflineBanner />
 
@@ -40,7 +37,7 @@ export default async function PenyakitPage() {
             <p className="mt-1 text-base text-ink-muted">{copy.penyakit.subtitle}</p>
           </div>
           <span className="hidden lg:block">
-            <ProfileMenu userName={user.name} />
+            <ProfileMenu />
           </span>
         </header>
 

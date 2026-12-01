@@ -1,11 +1,9 @@
 import {
   mockDiseaseGuides,
   mockFieldCondition,
-  mockUser,
 } from '@/mocks/dashboard';
 import { isMockMode } from '@/lib/mock-mode';
 import type {
-  DashboardUser,
   DiseaseGuide,
   FieldCondition,
 } from '@/types/inspection';
@@ -40,10 +38,6 @@ export async function getDiseaseGuides(limit: number): Promise<DiseaseGuide[]> {
   if (isMockEnabled()) return mockDiseaseGuides.slice(0, limit);
   const payload = await getJson<{ data: DiseaseGuide[] }>(`/api/v1/diseases?limit=${limit}`);
   return payload.data;
-}
-
-export async function getCurrentUser(): Promise<DashboardUser> {
-  return mockUser;
 }
 
 export async function getFieldCondition(): Promise<FieldCondition> {

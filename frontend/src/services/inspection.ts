@@ -1,12 +1,13 @@
 import { DEFAULT_PLANT_CODE } from '@/config/upload';
-import { getAccessToken } from '@/lib/auth-token';
 import { isMockMode } from '@/lib/mock-mode';
 import { isDemoKey, resolveMockInspection, MOCK_DELAY_MS, type DemoKey } from '@/mocks/inspection';
+import { resolveImageUrl } from '@/services/mappers/dashboard';
+import { fetchWithAuth } from '@/services/auth';
 import {
+  isInspectionResponseDto,
   toInspectionError,
   toInspectionResult,
   type ApiErrorDto,
-  type InspectionResponseDto,
 } from '@/services/mappers/inspection';
 import { InspectionError, type InspectionResult } from '@/types/inspection';
 
@@ -47,38 +48,56 @@ async function submitMock(signal: AbortSignal): Promise<InspectionResult> {
 export async function submitInspection(file: File, signal: AbortSignal): Promise<InspectionResult> {
   if (USE_MOCK) return submitMock(signal);
 
-  const token = getAccessToken();
-  if (!token) throw new InspectionError('unauthorized');
-
   const body = new FormData();
   body.append('plant', DEFAULT_PLANT_CODE);
   body.append('file', file);
 
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), CLIENT_TIMEOUT_MS);
-  const onAbort = () => timeout.abort(signal.reason);
-  signal.addEventListener('abort', onAbort, { once: true });
+  const request = new AbortController();
+  const timer = setTimeout(() => request.abort(), CLIENT_TIMEOUT_MS);
+  const onAbort = () => request.abort(signal.reason);
+  if (signal.aborted) onAbort();
+  else signal.addEventListener('abort', onAbort, { once: true });
 
-  let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/v1/inspections`, {
+    const response = await fetchWithAuth('/api/v1/inspections', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      headers: { Accept: 'application/json' },
       body,
-      signal: timeout.signal,
+      signal: request.signal,
     });
+
+    if (!response.ok) {
+      let payload: ApiErrorDto | null = null;
+      try {
+        payload = (await response.json()) as ApiErrorDto;
+      } catch (cause) {
+        if (request.signal.aborted) throw cause;
+      }
+      throw toInspectionError(response.status, payload?.error?.code);
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch (cause) {
+      if (request.signal.aborted) throw cause;
+      throw new InspectionError('service');
+    }
+    if (!isInspectionResponseDto(payload)) throw new InspectionError('service');
+    return {
+      ...toInspectionResult(payload),
+      imageUrl: resolveImageUrl(payload.image_url, API_BASE_URL),
+    };
   } catch (cause) {
     if (signal.aborted) throw cause;
+    if (request.signal.aborted) throw new InspectionError('network');
+    if (cause instanceof InspectionError) throw cause;
+    if (cause instanceof Error && cause.message === 'UNAUTHORIZED') {
+      throw new InspectionError('unauthorized');
+    }
     throw new InspectionError('network');
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onAbort);
   }
-
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as ApiErrorDto | null;
-    throw toInspectionError(response.status, payload?.error?.code);
-  }
-
-  return toInspectionResult((await response.json()) as InspectionResponseDto);
 }

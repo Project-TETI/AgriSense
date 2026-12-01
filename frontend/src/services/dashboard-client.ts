@@ -1,5 +1,6 @@
-import { getAccessToken } from '@/lib/auth-token';
+import { isInspectionResponseDto, type InspectionResponseDto } from '@/services/mappers/inspection';
 import { toDashboardInspection, toDashboardSummary } from '@/services/mappers/dashboard';
+import { fetchWithAuth } from '@/services/auth';
 import type {
   DashboardInspection,
   DashboardInspectionListResponseDto,
@@ -26,21 +27,37 @@ function apiErrorMessage(payload: unknown): string | null {
 }
 
 async function getDashboardJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const token = getAccessToken();
-  if (!token) throw new Error('UNAUTHORIZED');
-
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  const response = await fetchWithAuth(path, {
+    headers: { Accept: 'application/json' },
     signal,
   });
-  if (response.status === 401) throw new Error('UNAUTHORIZED');
 
   const payload: unknown = await response.json();
   if (!response.ok) {
     throw new Error(apiErrorMessage(payload) ?? `Permintaan gagal: ${response.status}`);
   }
   return payload as T;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isInspectionListResponseDto(value: unknown): value is DashboardInspectionListResponseDto {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.inspections) ||
+    typeof value.total !== 'number' ||
+    !Number.isInteger(value.total) ||
+    value.total < 0 ||
+    typeof value.limit !== 'number' ||
+    !Number.isInteger(value.limit) ||
+    typeof value.offset !== 'number' ||
+    !Number.isInteger(value.offset)
+  ) {
+    return false;
+  }
+  return value.inspections.every(isInspectionResponseDto);
 }
 
 export async function getDashboardSummary(signal: AbortSignal): Promise<DashboardSummary> {
@@ -51,13 +68,47 @@ export async function getDashboardSummary(signal: AbortSignal): Promise<Dashboar
   return toDashboardSummary(payload.summary);
 }
 
+export interface DashboardInspectionPage {
+  inspections: DashboardInspection[];
+  total: number;
+}
+
+export async function getDashboardInspectionPage(
+  limit: number,
+  offset: number,
+  signal: AbortSignal,
+): Promise<DashboardInspectionPage> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  const payload = await getDashboardJson<unknown>(`/api/v1/inspections?${query}`, signal);
+  if (!isInspectionListResponseDto(payload)) {
+    throw new Error('Respons daftar pemeriksaan tidak valid');
+  }
+  return {
+    inspections: payload.inspections.map((inspection) =>
+    toDashboardInspection(inspection, API_BASE_URL),
+    ),
+    total: payload.total,
+  };
+}
+
 export async function getRecentInspections(
   limit: number,
   signal: AbortSignal,
 ): Promise<DashboardInspection[]> {
-  const payload = await getDashboardJson<DashboardInspectionListResponseDto>(
-    `/api/v1/inspections?limit=${limit}`,
+  const page = await getDashboardInspectionPage(limit, 0, signal);
+  return page.inspections;
+}
+
+export async function getInspectionDetail(
+  id: string,
+  signal: AbortSignal,
+): Promise<InspectionResponseDto> {
+  const payload = await getDashboardJson<unknown>(
+    `/api/v1/inspections/${encodeURIComponent(id)}`,
     signal,
   );
-  return payload.inspections.map((inspection) => toDashboardInspection(inspection, API_BASE_URL));
+  if (!isRecord(payload) || !isInspectionResponseDto(payload.inspection)) {
+    throw new Error('Respons detail pemeriksaan tidak valid');
+  }
+  return payload.inspection;
 }

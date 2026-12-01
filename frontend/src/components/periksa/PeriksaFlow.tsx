@@ -15,16 +15,12 @@ import { CheckingState } from '@/components/periksa/CheckingState';
 import { ResultView } from '@/components/periksa/ResultView';
 import { FailureDialog, isResendFailure } from '@/components/periksa/FailureDialog';
 
-interface PeriksaFlowProps {
-  userName: string;
-}
-
 type Stage = 'pick' | 'checking' | 'result' | 'failed';
 
 const STEP_OF: Record<Stage, StepNumber> = { pick: 1, checking: 2, result: 3, failed: 1 };
 const INLINE_KINDS: InspectionErrorKind[] = ['size', 'format'];
 
-export function PeriksaFlow({ userName }: PeriksaFlowProps) {
+export function PeriksaFlow() {
   const { file, previewUrl, error, select, clear } = usePhotoPicker();
   const [stage, setStage] = useState<Stage>('pick');
   const [result, setResult] = useState<InspectionResult | null>(null);
@@ -74,7 +70,11 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
     setStage('checking');
     try {
       const submitted = await submitInspection(target, controller.signal);
-      if (!mountedRef.current || controller.signal.aborted) return;
+      if (!mountedRef.current) return;
+      if (controller.signal.aborted) {
+        setStage('pick');
+        return;
+      }
       setResult(submitted);
       setStage('result');
     } catch (cause) {
@@ -117,7 +117,7 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
           </p>
         </div>
         <span className="hidden lg:block">
-          <ProfileMenu userName={userName} />
+          <ProfileMenu />
         </span>
       </header>
 

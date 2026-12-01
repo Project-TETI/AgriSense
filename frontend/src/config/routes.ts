@@ -2,9 +2,10 @@
 export const routes = {
   home: '/',
   login: '/login',
+  register: '/registrasi',
   periksa: '/periksa',
   riwayat: '/riwayat',
-  /** Detail satu pemeriksaan. Halaman dibuat menyusul. */
+  /** Detail satu pemeriksaan. */
   riwayatDetail: (id: string) => `/riwayat/${encodeURIComponent(id)}`,
   penyakit: '/penyakit',
   penyakitDetail: (plant: string, className: string) =>

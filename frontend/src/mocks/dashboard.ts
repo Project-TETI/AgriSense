@@ -1,11 +1,8 @@
 import type {
-  DashboardUser,
   DiseaseGuide,
   FieldCondition,
   WeeklyActivityPoint,
 } from '@/types/inspection';
-
-export const mockUser: DashboardUser = { name: 'Setyanto' };
 
 export const mockFieldCondition: FieldCondition = {
   temperatureCelsius: 29,

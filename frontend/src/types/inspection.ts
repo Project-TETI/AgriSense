@@ -116,10 +116,6 @@ export interface FieldCondition {
   conditionKey: 'clear' | 'cloudy' | 'rain';
 }
 
-export interface DashboardUser {
-  name: string;
-}
-
 /** ---- Hasil pemeriksaan untuk tampilan halaman Periksa ---- */
 
 export type InspectionOutcome = 'healthy' | 'diseased' | 'uncertain';
@@ -136,6 +132,7 @@ export interface InspectionResult {
   outcome: InspectionOutcome;
   plantName: string;
   diseaseName?: string;
+  imageUrl?: string;
   /** 0-100. */
   confidencePercent: number;
   catalogAvailable: boolean;

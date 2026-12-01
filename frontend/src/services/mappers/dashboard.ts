@@ -19,7 +19,7 @@ function toDayKey(value: string): DayKey {
   return value;
 }
 
-function resolveImageUrl(imageUrl: string, apiBaseUrl: string): string {
+export function resolveImageUrl(imageUrl: string, apiBaseUrl: string): string {
   if (/^https?:\/\//i.test(imageUrl) || !/^https?:\/\//i.test(apiBaseUrl)) {
     return imageUrl;
   }

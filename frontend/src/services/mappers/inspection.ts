@@ -40,6 +40,53 @@ export interface ApiErrorDto {
   error?: { code?: string; message?: string };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isDiseaseInfoDto(value: unknown): value is DiseaseInfoDto {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.class_name === 'string' &&
+    typeof value.display_name === 'string' &&
+    typeof value.cause === 'string' &&
+    typeof value.description === 'string' &&
+    (value.symptoms === null || typeof value.symptoms === 'string') &&
+    typeof value.recommendation === 'string'
+  );
+}
+
+function isNullableFiniteNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+export function isInspectionResponseDto(value: unknown): value is InspectionResponseDto {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.inspection_id === 'string' &&
+    value.inspection_id.length > 0 &&
+    typeof value.plant === 'string' &&
+    typeof value.plant_display_name === 'string' &&
+    typeof value.predicted_class === 'string' &&
+    value.predicted_class.length > 0 &&
+    typeof value.confidence_score === 'number' &&
+    Number.isFinite(value.confidence_score) &&
+    value.confidence_score >= 0 &&
+    value.confidence_score <= 1 &&
+    ((value.status === 'SUCCESS' && value.predicted_class !== 'unknown') ||
+      (value.status === 'UNCERTAIN' && value.predicted_class === 'unknown')) &&
+    (value.disease_info === null || isDiseaseInfoDto(value.disease_info)) &&
+    (value.catalog_available === null || typeof value.catalog_available === 'boolean') &&
+    typeof value.image_url === 'string' &&
+    value.image_url.length > 0 &&
+    isNullableFiniteNumber(value.latitude) &&
+    isNullableFiniteNumber(value.longitude) &&
+    typeof value.created_at === 'string' &&
+    !Number.isNaN(Date.parse(value.created_at)) &&
+    (!('message' in value) || typeof value.message === 'string')
+  );
+}
+
 function splitLines(value: string): string[] | undefined {
   if (!value) return undefined;
   const lines = value
