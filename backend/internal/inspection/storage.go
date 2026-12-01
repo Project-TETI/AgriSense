@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -32,7 +33,11 @@ func NewStorage(dir, containerURL string) (*Storage, error) {
 			return nil, err
 		}
 		info, err := os.Stat(dir)
-		if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
+		if err != nil || !info.IsDir() {
+			return nil, errors.New("inspection storage path must be a directory")
+		}
+		// Windows tidak punya izin Unix (selalu 0777), jadi cek ini hanya berlaku di Linux/Mac.
+		if runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
 			return nil, errors.New("inspection storage directory must be private")
 		}
 		return s, nil
