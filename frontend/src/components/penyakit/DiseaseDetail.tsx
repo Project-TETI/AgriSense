@@ -1,7 +1,12 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Leaf } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { categoryOf } from '@/lib/diseaseCategory';
+import { diseaseImageSrc } from '@/lib/diseaseImage';
 import { routes } from '@/config/routes';
 import type { Disease } from '@/types/disease';
 
@@ -20,6 +25,8 @@ function parseSteps(raw: string): string[] {
 export function DiseaseDetail({ disease }: DiseaseDetailProps) {
   const cat = categoryOf(disease.class_name);
   const steps = parseSteps(disease.recommendation);
+  const imageSrc = diseaseImageSrc(disease.plant.name, disease.class_name);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
@@ -33,9 +40,19 @@ export function DiseaseDetail({ disease }: DiseaseDetailProps) {
       </Link>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        {/* Left: fallback image */}
-        <div className="glass-1 flex aspect-[16/10] items-center justify-center rounded-card bg-brand-100">
-          <Leaf className="h-16 w-16 text-brand-400" aria-hidden="true" />
+        <div className="glass-1 relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-brand-100">
+          {failedSrc !== imageSrc ? (
+            <Image
+              src={imageSrc}
+              alt={disease.display_name}
+              fill
+              sizes="(min-width: 1280px) 50vw, 100vw"
+              className="object-cover"
+              onError={() => setFailedSrc(imageSrc)}
+            />
+          ) : (
+            <Leaf className="h-16 w-16 text-brand-400" aria-hidden="true" />
+          )}
         </div>
 
         {/* Right: info */}
