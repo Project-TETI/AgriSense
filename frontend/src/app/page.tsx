@@ -31,12 +31,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <RecentInspections />
-          </div>
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+          <div className="xl:order-2 xl:col-span-5">
             <WeeklyChart />
+          </div>
+          <div className="xl:order-1 xl:col-span-7">
+            <RecentInspections />
           </div>
         </div>
 

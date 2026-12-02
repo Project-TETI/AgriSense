@@ -6,33 +6,48 @@ import { Leaf, ServerOff } from 'lucide-react';
 import Link from 'next/link';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
-import { categoryOf, type DiseaseCategory } from '@/lib/diseaseCategory';
+import {
+  DISEASE_CATEGORY_ORDER,
+  DISEASE_CATEGORY_PARAM,
+  DISEASE_FEATURE_QUERY,
+  DISEASE_QUERY_PARAM,
+} from '@/config/disease';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import {
+  diseaseFacets,
+  filterBySearch,
+  filterDiseases,
+  hasActiveDiseaseQuery,
+  type DiseaseCategoryFilter,
+} from '@/lib/disease-filter';
 import { listDiseases } from '@/services/diseases';
 import { DiseaseToolbar } from '@/components/penyakit/DiseaseToolbar';
 import { DiseaseGrid } from '@/components/penyakit/DiseaseGrid';
 import { DiseaseCardSkeleton } from '@/components/penyakit/DiseaseCardSkeleton';
 import { DiseaseBanner, DiseaseCta } from '@/components/penyakit/DiseaseCta';
-import { SkeletonRegion } from '@/components/ui/Skeleton';
+import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
 import type { Disease } from '@/types/disease';
 
-type CategoryFilter = DiseaseCategory | 'Semua';
 type Phase = 'loading' | 'ready' | 'error';
 
 const DEBOUNCE_MS = 300;
 const SKELETON_COUNT = [1, 2, 3, 4, 5, 6];
+const SKELETON_CHIPS = [1, 2, 3, 4];
 
-function isValidCategory(value: string | null): value is DiseaseCategory {
-  return value === 'Jamur' || value === 'Bakteri' || value === 'Virus' || value === 'Hama';
+function isValidCategory(value: string | null): value is DiseaseCategoryFilter {
+  return DISEASE_CATEGORY_ORDER.some((category) => category === value);
 }
 
 export function DiseaseListView() {
+  const isFeature = useMediaQuery(DISEASE_FEATURE_QUERY);
+  const cardVariant = isFeature ? 'feature' : 'row';
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
-  const qParam = searchParams.get('q') ?? '';
-  const catParam = searchParams.get('category');
-  const initialCategory: CategoryFilter = isValidCategory(catParam) ? catParam : 'Semua';
+  const qParam = searchParams.get(DISEASE_QUERY_PARAM) ?? '';
+  const catParam = searchParams.get(DISEASE_CATEGORY_PARAM);
+  const activeCategory: DiseaseCategoryFilter = isValidCategory(catParam) ? catParam : 'Semua';
 
   const [diseases, setDiseases] = useState<Disease[]>([]);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -56,8 +71,8 @@ export function DiseaseListView() {
       timerRef.current = setTimeout(() => {
         setDebouncedQuery(value);
         const params = new URLSearchParams(searchParams.toString());
-        if (value) params.set('q', value);
-        else params.delete('q');
+        if (value) params.set(DISEASE_QUERY_PARAM, value);
+        else params.delete(DISEASE_QUERY_PARAM);
         const query = params.toString();
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
       }, DEBOUNCE_MS);
@@ -66,10 +81,10 @@ export function DiseaseListView() {
   );
 
   const handleCategoryChange = useCallback(
-    (cat: CategoryFilter) => {
+    (cat: DiseaseCategoryFilter) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (cat === 'Semua') params.delete('category');
-      else params.set('category', cat);
+      if (cat === 'Semua') params.delete(DISEASE_CATEGORY_PARAM);
+      else params.set(DISEASE_CATEGORY_PARAM, cat);
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
@@ -101,30 +116,14 @@ export function DiseaseListView() {
     };
   }, [reloadKey]);
 
-  // Client-side filtering
-  const filtered = useMemo(() => {
-    let result = diseases;
+  const searchMatches = useMemo(() => filterBySearch(diseases, debouncedQuery), [diseases, debouncedQuery]);
+  const facets = useMemo(() => diseaseFacets(searchMatches, DISEASE_CATEGORY_ORDER), [searchMatches]);
+  const filtered = useMemo(
+    () => filterDiseases(diseases, { category: activeCategory, search: debouncedQuery }),
+    [diseases, activeCategory, debouncedQuery],
+  );
 
-    // Category filter
-    if (initialCategory !== 'Semua') {
-      result = result.filter((d) => categoryOf(d.class_name) === initialCategory);
-    }
-
-    // Search filter
-    if (debouncedQuery.trim()) {
-      const q = debouncedQuery.trim().toLowerCase();
-      result = result.filter(
-        (d) =>
-          d.display_name.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q) ||
-          (d.symptoms?.toLowerCase().includes(q) ?? false),
-      );
-    }
-
-    return result;
-  }, [diseases, initialCategory, debouncedQuery]);
-
-  const hasActiveFilter = initialCategory !== 'Semua' || debouncedQuery.trim() !== '';
+  const hasActiveFilter = hasActiveDiseaseQuery({ category: activeCategory, search: debouncedQuery });
 
   // Error state
   if (phase === 'error') {
@@ -154,10 +153,24 @@ export function DiseaseListView() {
   if (phase === 'loading') {
     return (
       <SkeletonRegion className="space-y-6">
-        <div className="glass-1 h-28 rounded-card" />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="space-y-3">
+          <div className="lg:flex lg:items-center lg:gap-4">
+            <Skeleton className="h-control w-full rounded-pill lg:w-80 lg:shrink-0" />
+            <div className="mt-3 flex gap-2 lg:mt-0 lg:flex-1">
+              {SKELETON_CHIPS.map((chip) => (
+                <Skeleton key={chip} className="h-control w-24 shrink-0 rounded-pill" />
+              ))}
+            </div>
+          </div>
+          <Skeleton className="h-4 w-24 rounded-pill" />
+        </div>
+        <div
+          className={
+            isFeature ? 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'
+          }
+        >
           {SKELETON_COUNT.map((n) => (
-            <DiseaseCardSkeleton key={n} />
+            <DiseaseCardSkeleton key={n} variant={cardVariant} />
           ))}
         </div>
       </SkeletonRegion>
@@ -167,17 +180,21 @@ export function DiseaseListView() {
   // Ready state
   return (
     <div className="space-y-6">
-      <DiseaseToolbar
-        query={inputQuery}
-        category={initialCategory}
-        resultCount={filtered.length}
-        hasActiveFilter={hasActiveFilter}
-        onQueryChange={handleQueryChange}
-        onCategoryChange={handleCategoryChange}
-        onReset={handleReset}
-      />
+      <div className="space-y-4">
+        <DiseaseToolbar
+          query={inputQuery}
+          category={activeCategory}
+          facets={facets}
+          totalCount={searchMatches.length}
+          resultCount={filtered.length}
+          hasActiveFilter={hasActiveFilter}
+          onQueryChange={handleQueryChange}
+          onCategoryChange={handleCategoryChange}
+          onReset={handleReset}
+        />
 
-      <DiseaseBanner />
+        <DiseaseBanner />
+      </div>
 
       {filtered.length === 0 ? (
         <div className="flex min-h-panel items-center justify-center">
@@ -194,12 +211,12 @@ export function DiseaseListView() {
               onClick={handleReset}
               className="btn-secondary min-h-touch px-6 text-base"
             >
-              {copy.penyakit.emptyAction}
+              {copy.penyakit.clearFilter}
             </button>
           </section>
         </div>
       ) : (
-        <DiseaseGrid diseases={filtered} />
+        <DiseaseGrid diseases={filtered} variant={cardVariant} />
       )}
 
       <DiseaseCta />

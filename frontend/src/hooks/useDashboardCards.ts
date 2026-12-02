@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { getDiseaseGuides, getFieldCondition } from '@/services/dashboard';
-import type { DiseaseGuide, FieldCondition } from '@/types/inspection';
-
-export const DISEASE_GUIDE_LIMIT = 3;
+import { diseaseConfig } from '@/config/disease';
+import { diseaseHighlights } from '@/lib/disease-highlights';
+import { getFieldCondition } from '@/services/dashboard';
+import { listDiseases } from '@/services/diseases';
+import type { Disease } from '@/types/disease';
+import type { FieldCondition } from '@/types/inspection';
 
 export type CardLoadState = 'loading' | 'ready' | 'error';
 
@@ -51,14 +53,14 @@ function loadFieldCondition(): Promise<FieldCondition> {
   return getFieldCondition();
 }
 
-function loadDiseaseGuides(): Promise<DiseaseGuide[]> {
-  return getDiseaseGuides(DISEASE_GUIDE_LIMIT);
+async function loadDiseaseHighlights(): Promise<Disease[]> {
+  return diseaseHighlights(await listDiseases(), diseaseConfig.highlightCount);
 }
 
 export function useFieldCondition(): CardResource<FieldCondition> {
   return useCardResource(loadFieldCondition);
 }
 
-export function useDiseaseGuides(): CardResource<DiseaseGuide[]> {
-  return useCardResource(loadDiseaseGuides);
+export function useDiseaseHighlights(): CardResource<Disease[]> {
+  return useCardResource(loadDiseaseHighlights);
 }

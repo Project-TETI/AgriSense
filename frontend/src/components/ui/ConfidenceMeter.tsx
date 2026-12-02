@@ -23,8 +23,10 @@ export function ConfidenceMeter({ score, decorative = false }: ConfidenceMeterPr
   return (
     <div className="w-full">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs text-ink-muted">{copy.history.confidence}</span>
-        <span className="text-sm font-bold text-ink">{label}</span>
+        <span className="whitespace-nowrap text-xs text-ink-muted">
+          {copy.history.confidence}
+        </span>
+        <span className="whitespace-nowrap text-sm font-bold text-ink">{label}</span>
       </div>
       <div
         className="mt-1 h-2 w-full overflow-hidden rounded-pill bg-brand-200"

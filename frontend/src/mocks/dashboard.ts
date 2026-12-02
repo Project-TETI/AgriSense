@@ -3,7 +3,6 @@ import { copy } from '@/lib/copy/id';
 import type {
   DashboardInspection,
   DashboardSummary,
-  DiseaseGuide,
   FieldCondition,
   HistoryStatus,
 } from '@/types/inspection';
@@ -68,27 +67,3 @@ export function mockDashboardSummary(today: Date): DashboardSummary {
 export function mockRecentInspections(today: Date, limit: number): DashboardInspection[] {
   return recentInspections(mockDashboardInspections(today), limit);
 }
-
-export const mockDiseaseGuides: DiseaseGuide[] = [
-  {
-    id: 'bercak-daun',
-    display_name: 'Bercak daun',
-    latin_name: 'Alternaria solani',
-    summary: 'Ada bulatan cokelat di daun. Buang daun bawah yang sakit, lalu semprot fungisida.',
-    thumbnail_url: '/images/bercak-daun.jpg',
-  },
-  {
-    id: 'embun-tepung',
-    display_name: 'Embun tepung',
-    latin_name: 'Erysiphe cichoracearum',
-    summary: 'Daun seperti ditaburi bedak putih. Renggangkan tanaman agar angin masuk.',
-    thumbnail_url: '/images/embun-tepung.jpg',
-  },
-  {
-    id: 'hawar-daun',
-    display_name: 'Hawar daun',
-    latin_name: 'Xanthomonas oryzae',
-    summary: 'Daun mengering cokelat dari tepi. Perbaiki saluran air dan tambah pupuk kalium.',
-    thumbnail_url: '/images/hawar-daun.jpg',
-  },
-];

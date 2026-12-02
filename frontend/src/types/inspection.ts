@@ -101,14 +101,6 @@ export interface DashboardInspection {
   imageUrl: string;
 }
 
-export interface DiseaseGuide {
-  id: string;
-  display_name: string;
-  latin_name: string;
-  summary: string;
-  thumbnail_url: string;
-}
-
 export interface FieldCondition {
   temperatureCelsius: number;
   humidityPercent: number;

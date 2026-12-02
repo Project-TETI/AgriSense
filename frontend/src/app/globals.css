@@ -101,6 +101,40 @@
 .animate-mascot-shadow { transform-origin: 138px 250px; animation: mascot-shadow 3s ease-in-out infinite; }
 .animate-sprout-sway { transform-origin: 138px 72px; animation: mascot-sprout-sway 3s ease-in-out infinite; }
 
+/** Header mobile menempel di atas dan menghormati safe area perangkat. */
+.app-mobile-topbar {
+  padding-top: calc(theme('spacing.2') + env(safe-area-inset-top, 0px));
+}
+
+/** Baris chip filter: geser horizontal di layar sempit, melebar di lg. */
+.chip-row {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: theme('spacing.1');
+}
+/** Fade hanya di sisi yang masih bisa digeser; tanpa geser, tanpa fade. */
+.chip-row[data-fade-start='true'][data-fade-end='true'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black theme('spacing.6'),
+    black calc(100% - theme('spacing.6')),
+    transparent
+  );
+}
+.chip-row[data-fade-start='true'][data-fade-end='false'] {
+  mask-image: linear-gradient(to right, transparent, black theme('spacing.6'));
+}
+.chip-row[data-fade-start='false'][data-fade-end='true'] {
+  mask-image: linear-gradient(to right, black calc(100% - theme('spacing.6')), transparent);
+}
+@media (min-width: 1024px) {
+  .chip-row {
+    overflow-x: visible;
+    mask-image: none;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -152,39 +186,47 @@
   }
 }
 
+/**
+ * Baris pemeriksaan: <li> jadi container query (aturan @container hanya berlaku
+ * untuk turunan container, bukan container itu sendiri), tautan di dalamnya jadi
+ * grid dengan kolom pasti sehingga panah selalu punya kolom sendiri.
+ * Ambang 30rem ditulis langsung karena kondisi container query tidak menerima var().
+ */
+.inspection-row {
+  container-type: inline-size;
+  container-name: row;
+}
 .inspection-grid {
+  /** Lebar kolom kanan pada mode normal: sama di semua baris. */
+  --inspection-meta: 10.5rem;
   display: grid;
-  grid-template-columns: 56px 1fr;
-  grid-template-areas:
-    'photo text'
-    'meta meta';
-  gap: theme('spacing.3');
+  grid-template-columns: auto minmax(0, 1fr) var(--inspection-meta) auto;
+  grid-template-areas: 'photo text aside chevron';
   align-items: center;
 }
 .inspection-photo { grid-area: photo; }
 .inspection-text { grid-area: text; }
 .inspection-meta {
-  grid-area: meta;
+  grid-area: aside;
+  width: 100%;
+}
+.inspection-chevron {
+  grid-area: chevron;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: theme('spacing.3');
+  justify-content: flex-end;
 }
-.inspection-chevron { display: none; }
 
-@media (min-width: 640px) {
+/** Container sempit: teks di baris 1, gugus badge+persen+batang di baris 2 kolom isi. */
+@container row (max-width: 30rem) {
   .inspection-grid {
-    grid-template-columns: 56px minmax(0, 1fr) 108px 168px 24px;
-    grid-template-areas: 'photo text badge meter chevron';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'photo text    chevron'
+      '.     aside   chevron';
   }
-  .inspection-meta { display: contents; }
-  .inspection-badge { grid-area: badge; }
-  .inspection-meter { grid-area: meter; }
-  .inspection-chevron {
-    grid-area: chevron;
-    display: flex;
-    justify-content: flex-end;
-  }
+  .inspection-photo { align-self: start; }
+  .inspection-chevron { align-self: center; }
 }
 
 .summary-panel { container-type: inline-size; }
@@ -232,6 +274,36 @@
   }
   .btn-primary:active {
     transform: translateY(0) scale(0.98);
+  }
+}
+
+/**
+ * Daftar kartu edukasi di Beranda. Sempit: satu baris geser dengan scroll-snap
+ * dan lebar kartu dari --edu-card (kartu berikutnya terlihat sebagian).
+ * Lebar (>= 42rem): tiga kolom sama tinggi.
+ */
+.edu-shell {
+  container-type: inline-size;
+  container-name: edu;
+}
+.edu-row {
+  --edu-card: 17rem;
+  display: flex;
+  gap: theme('spacing.4');
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: theme('spacing.1');
+}
+.edu-row > li {
+  flex: 0 0 var(--edu-card);
+  scroll-snap-align: start;
+}
+
+@container edu (min-width: 42rem) {
+  .edu-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-x: visible;
   }
 }
 
@@ -366,6 +438,63 @@
   height: 100%;
   min-height: 26rem;
   font: inherit;
+}
+
+/** Peta pemilih titik: ikut tinggi layar (dvh) dengan batas bawah dan atas. */
+.location-picker-map {
+  height: clamp(11rem, 38dvh, 22rem);
+}
+.location-picker-map .leaflet-container {
+  min-height: 0;
+}
+@media (min-width: 640px) {
+  .location-picker-map {
+    height: 16rem;
+  }
+}
+
+/**
+ * Lembar dialog penuh layar di ponsel. Reset bawaan <dialog> (width: fit-content,
+ * margin: auto, border: solid) dan bawaan dialog:modal
+ * (max-width/max-height: calc(100% - 6px - 2em)) supaya tidak ada celah gelap
+ * di kiri-kanan. Di >= 40rem dialog kembali menjadi kartu di tengah.
+ */
+.dialog-sheet {
+  box-sizing: border-box;
+  border: 0;
+}
+@media (max-width: 39.9375rem) {
+  .dialog-sheet,
+  .dialog-sheet:modal {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+/** Footer dialog: latar solid, batas atas, bayangan halus, dan safe area bawah. */
+.dialog-footer-safe {
+  padding-bottom: calc(theme('spacing.4') + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -2px 10px rgb(var(--shadow-rgb) / 0.08);
+}
+
+/**
+ * Area isi dialog: bayangan tepi yang hanya tampil saat masih ada konten
+ * di atas atau di bawah (lapisan putih memakai background-attachment: local).
+ */
+.dialog-scroll {
+  background:
+    linear-gradient(white 30%, transparent) top / 100% 1.5rem no-repeat local,
+    linear-gradient(transparent, white 70%) bottom / 100% 1.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(var(--shadow-rgb) / 0.16), transparent) top / 100%
+      0.75rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(var(--shadow-rgb) / 0.16), transparent) bottom /
+      100% 0.75rem no-repeat scroll;
 }
 .monitoring-marker-icon {
   border: 0;

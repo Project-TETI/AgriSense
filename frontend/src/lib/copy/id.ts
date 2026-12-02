@@ -31,6 +31,9 @@ export const copy = {
     seeSolution: 'Lihat solusi',
     notifications: 'Pemberitahuan',
     profileMenu: 'Menu akun',
+    breadcrumb: 'Jejak halaman',
+    /** {page} diisi nama halaman induk. */
+    backTo: 'Kembali ke {page}',
     logout: 'Keluar',
     loggingOut: 'Sedang keluar…',
   },
@@ -203,9 +206,10 @@ export const copy = {
   penyakit: {
     title: 'Info Penyakit',
     subtitle: 'Kenali penyakit daun tomat, gejala, dan cara menanganinya.',
-    searchPlaceholder: 'Cari penyakit, misalnya hawar daun…',
+    searchPlaceholder: 'Cari penyakit…',
     searchLabel: 'Cari penyakit',
-    categoryLabel: 'Penyebab',
+    searchClear: 'Hapus kata pencarian',
+    causeLabel: 'Disebabkan oleh',
     categoryAll: 'Semua',
     categoryJamur: 'Jamur',
     categoryBakteri: 'Bakteri',
@@ -213,7 +217,8 @@ export const copy = {
     categoryHama: 'Hama',
     /** {count} diisi jumlah penyakit. */
     resultCount: '{count} penyakit',
-    reset: 'Reset',
+    clearFilter: 'Hapus filter',
+    categoryLainnya: 'Lainnya',
     banner: 'Bukan pengganti ahli',
     bannerBody: 'Info ini bantuan awal. Untuk kasus parah, tanyakan ke penyuluh pertanian setempat.',
     viewDetail: 'Lihat Detail',
@@ -225,8 +230,7 @@ export const copy = {
     sectionCause: 'Penyebab',
     sectionRecommendation: 'Cara Penanganan',
     emptyTitle: 'Penyakit tidak ditemukan',
-    emptyBody: 'Coba kata lain atau reset filter.',
-    emptyAction: 'Lihat semua',
+    emptyBody: 'Coba kata lain atau hapus filter.',
     notFoundTitle: 'Penyakit tidak ditemukan',
     notFoundBody: 'Data yang Anda cari tidak tersedia.',
     notFoundAction: 'Kembali ke Info Penyakit',
@@ -257,6 +261,7 @@ export const copy = {
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
+    detailTitle: 'Detail pemeriksaan',
     filterLabel: 'Saring menurut status',
     filters: {
       all: 'Semua',
@@ -368,6 +373,7 @@ export const copy = {
     },
     failures: {
       retry: 'Coba Lagi',
+      close: 'Tutup pesan',
       offlineBanner: 'Tidak ada koneksi internet',
       photoAlt: 'Foto yang dipilih',
       blurry: {

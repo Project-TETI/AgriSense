@@ -1,12 +1,6 @@
-import {
-  mockDiseaseGuides,
-  mockFieldCondition,
-} from '@/mocks/dashboard';
+import { mockFieldCondition } from '@/mocks/dashboard';
 import { isMockMode } from '@/lib/mock-mode';
-import type {
-  DiseaseGuide,
-  FieldCondition,
-} from '@/types/inspection';
+import type { FieldCondition } from '@/types/inspection';
 
 function isMockEnabled(): boolean {
   const value =
@@ -21,42 +15,6 @@ function getApiBaseUrl(): string {
     return process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
   }
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
-}
-
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    headers: { Accept: 'application/json' },
-    next: { revalidate: 60 },
-  });
-  if (!response.ok) {
-    throw new Error(`Permintaan gagal: ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-interface BackendDiseaseItem {
-  id: string;
-  class_name?: string;
-  display_name: string;
-  cause?: string;
-  description?: string;
-  plant?: { name?: string };
-}
-
-export async function getDiseaseGuides(limit: number): Promise<DiseaseGuide[]> {
-  if (isMockEnabled()) return mockDiseaseGuides.slice(0, limit);
-  const payload = await getJson<{ diseases?: BackendDiseaseItem[]; data?: DiseaseGuide[] }>(
-    `/api/v1/diseases?limit=${limit}`,
-  );
-  if (Array.isArray(payload.data)) return payload.data;
-  const rows = payload.diseases ?? [];
-  return rows.map((d, i) => ({
-    id: d.plant?.name && d.class_name ? `${d.plant.name}/${d.class_name}` : d.id,
-    display_name: d.display_name,
-    latin_name: d.cause ?? '',
-    summary: d.description ?? d.cause ?? '',
-    thumbnail_url: mockDiseaseGuides[i % mockDiseaseGuides.length]?.thumbnail_url ?? '/images/hawar-daun.jpg',
-  }));
 }
 
 function mapWmoCode(code: number): FieldCondition['conditionKey'] {

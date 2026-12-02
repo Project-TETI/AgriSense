@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Leaf } from 'lucide-react';
+import { Leaf } from 'lucide-react';
 import { routes } from '@/config/routes';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { formatHistoryDateTime } from '@/lib/format';
@@ -56,17 +56,9 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
     };
   }, [id, reloadKey]);
 
-  const backLink = (
-    <Link href={routes.riwayat} className="btn-secondary h-control w-fit px-5 text-base">
-      <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
-      {copy.riwayat.title}
-    </Link>
-  );
-
   if (phase === 'error') {
     return (
       <div className="space-y-5">
-        {backLink}
         <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />
       </div>
     );
@@ -75,7 +67,6 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
   if (phase === 'loading' || detail === null) {
     return (
       <div className="space-y-5">
-        {backLink}
         <SkeletonRegion className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
           <Skeleton className="aspect-[4/3] rounded-card xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1" />
           <Skeleton className="h-64 rounded-card xl:col-span-7 xl:col-start-6 xl:row-start-1" />
@@ -91,7 +82,6 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
 
   return (
     <div className="space-y-5">
-      {backLink}
       <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
         <div className="xl:col-span-7 xl:col-start-6 xl:row-start-1">
           <ResultStatusCard result={result} onRetry={() => router.push(routes.periksa)} />

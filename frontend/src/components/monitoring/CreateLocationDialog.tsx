@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { createLocation, getPlants } from '@/services/location-monitoring';
@@ -35,6 +35,7 @@ export function CreateLocationDialog({
 }: CreateLocationDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const pointSectionRef = useRef<HTMLElement>(null);
   const submitInFlightRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
   const titleId = useId();
@@ -46,7 +47,15 @@ export function CreateLocationDialog({
   const [point, setPoint] = useState<[number, number] | null>(null);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState(false);
+  const [pointError, setPointError] = useState(false);
   const [saveError, setSaveError] = useState(false);
+
+  /** Titik baru menghapus pesan galat yang sudah tampil. */
+  const handlePointChange = useCallback((next: [number, number]) => {
+    setPoint(next);
+    setPointError(false);
+    setSaveError(false);
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -107,7 +116,12 @@ export function CreateLocationDialog({
       nameRef.current?.focus();
       return;
     }
-    if (point === null || plantCode === '') return;
+    if (point === null) {
+      setPointError(true);
+      pointSectionRef.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (plantCode === '') return;
 
     submitInFlightRef.current = true;
     setSaving(true);
@@ -147,10 +161,10 @@ export function CreateLocationDialog({
         event.preventDefault();
         if (!saving) onClose();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto rounded-none bg-white p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm sm:inset-auto sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-card"
+      className="dialog-sheet fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden rounded-none bg-white p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-card"
     >
-      <div className="flex min-h-full flex-col sm:min-h-0">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-6">
+      <div className="flex h-full max-h-dvh flex-col sm:max-h-[90dvh]">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-6">
           <h2 id={titleId} className="text-lg font-bold text-ink sm:text-xl">
             {copy.monitoring.createLocationTitle}
           </h2>
@@ -159,13 +173,13 @@ export function CreateLocationDialog({
             onClick={onClose}
             disabled={saving}
             aria-label={copy.monitoring.closeDialog}
-            className="glass-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-pill text-ink disabled:opacity-50"
+            className="glass-2 flex h-control w-control shrink-0 items-center justify-center rounded-pill text-ink disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+        <div className="dialog-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <div>
             <label htmlFor={`${titleId}-name`} className="mb-1.5 block text-sm font-semibold text-ink">
               {copy.monitoring.locationNameLabel}
@@ -183,7 +197,7 @@ export function CreateLocationDialog({
               autoComplete="off"
               placeholder={copy.monitoring.locationNamePlaceholder}
               aria-invalid={nameError}
-              className="glass-2 min-h-touch w-full rounded-item px-4 text-base text-ink placeholder:text-ink-muted/70"
+              className="glass-2 h-control w-full rounded-item px-4 text-base text-ink placeholder:text-ink-muted/70"
             />
             {nameError ? (
               <p className="mt-1 text-sm text-status-danger-ink" role="alert">
@@ -197,7 +211,7 @@ export function CreateLocationDialog({
               {copy.monitoring.locationPlantLabel}
             </label>
             {plantsState.status === 'loading' ? (
-              <div className="glass-2 flex min-h-touch items-center rounded-item px-4 text-sm text-ink-muted" aria-busy="true">
+              <div className="glass-2 flex min-h-control items-center rounded-item px-4 text-sm text-ink-muted" aria-busy="true">
                 {copy.monitoring.plantListLoading}
               </div>
             ) : plantsState.status === 'error' ? (
@@ -206,7 +220,7 @@ export function CreateLocationDialog({
                 <button
                   type="button"
                   onClick={() => setPlantsRetry((value) => value + 1)}
-                  className="btn-secondary mt-2 min-h-touch px-3 text-sm"
+                  className="btn-secondary mt-2 min-h-control px-3 py-2 text-sm"
                 >
                   {copy.monitoring.retryPlantList}
                 </button>
@@ -225,7 +239,7 @@ export function CreateLocationDialog({
                   setSaveError(false);
                 }}
                 disabled={saving || Boolean(requiredPlantCode)}
-                className="glass-2 min-h-touch w-full rounded-item px-4 text-base text-ink disabled:opacity-75"
+                className="glass-2 h-control w-full rounded-item px-4 text-base text-ink disabled:opacity-75"
               >
                 {plantsState.plants.map((plant) => (
                   <option key={plant.id} value={plant.name}>
@@ -236,12 +250,15 @@ export function CreateLocationDialog({
             )}
           </div>
 
-          <section aria-label={copy.monitoring.coordinateMapLabel} className="space-y-2">
+          <section
+            ref={pointSectionRef}
+            aria-label={copy.monitoring.coordinateMapLabel}
+            className="space-y-2"
+          >
             <h3 className="text-sm font-semibold text-ink">{copy.monitoring.locationPointLabel}</h3>
-            <p className="text-sm text-ink-muted">{copy.monitoring.selectPoint}</p>
-            <LocationCoordinatePicker point={point} onChange={setPoint} />
-            {point === null ? (
-              <p className="text-sm text-status-danger-ink" role="status">{copy.monitoring.pointRequired}</p>
+            <LocationCoordinatePicker point={point} onChange={handlePointChange} />
+            {pointError ? (
+              <p className="text-sm text-status-danger-ink" role="alert">{copy.monitoring.pointRequired}</p>
             ) : null}
           </section>
 
@@ -252,26 +269,20 @@ export function CreateLocationDialog({
           ) : null}
         </div>
 
-        <footer className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-line bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <footer className="dialog-footer-safe flex shrink-0 items-center gap-3 border-t border-line bg-white p-4 sm:justify-end sm:px-6">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-secondary min-h-touch px-5 text-base disabled:opacity-60"
+            className="btn-secondary min-h-control flex-1 border-2 px-5 py-2 text-base disabled:opacity-60 sm:flex-none"
           >
             {copy.monitoring.cancelLocation}
           </button>
           <button
             type="button"
             onClick={() => void saveLocation()}
-            disabled={
-              saving ||
-              plantsState.status !== 'ready' ||
-              !plantCode ||
-              point === null ||
-              !name.trim()
-            }
-            className="btn-primary min-h-touch px-5 text-base disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={saving || plantsState.status !== 'ready'}
+            className="btn-primary min-h-control flex-[1.2] px-5 py-2 text-base disabled:cursor-wait disabled:opacity-75 sm:flex-none"
           >
             {saving ? copy.monitoring.savingLocation : copy.monitoring.saveLocation}
           </button>

@@ -15,6 +15,8 @@ import { CreateLocationDialog } from '@/components/monitoring/CreateLocationDial
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
+import { PageBackNav } from '@/components/ui/PageBackNav';
+import { PageTitle } from '@/components/ui/PageTitle';
 import { useMonitoringLocations } from '@/hooks/useMonitoringLocations';
 import { getLocationInspectionPage } from '@/services/location-monitoring';
 import type { MonitoringLocationDto } from '@/types/monitoring';
@@ -151,9 +153,16 @@ export function MonitoringView() {
     <main id="konten-utama" className="w-full max-w-shell space-y-5 overflow-x-hidden pb-8 pt-4 md:pb-6 lg:pt-5">
       <OfflineBanner />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <h1 className="text-xl font-bold text-ink sm:text-2xl">{copy.monitoring.title}</h1>
-          <p className="max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">{copy.monitoring.subtitle}</p>
+        <div className="min-w-0">
+          <PageBackNav
+            parentHref={routes.home}
+            parentLabel={copy.nav.home}
+            currentLabel={copy.monitoring.title}
+          />
+          <PageTitle>{copy.monitoring.title}</PageTitle>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">
+            {copy.monitoring.subtitle}
+          </p>
         </div>
         <button
           ref={createLocationTriggerRef}

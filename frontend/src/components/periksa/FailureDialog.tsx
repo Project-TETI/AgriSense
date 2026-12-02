@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { AlertTriangle, CircleHelp, WifiOff, ServerOff, Info, RotateCcw, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CircleHelp, WifiOff, ServerOff, Info, RotateCcw, X, type LucideIcon } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
 import { SamplePhotos } from '@/components/periksa/SamplePhotos';
@@ -14,6 +14,8 @@ interface FailureDialogProps {
   previewUrl: string | null;
   /** Dipanggil tombol utama: kembali memilih foto atau kirim ulang berkas yang sama. */
   onAction: () => void;
+  /** Menutup dialog tanpa mengubah foto, tanaman, atau lokasi yang sudah dipilih. */
+  onClose: () => void;
 }
 
 interface FailureStyle {
@@ -61,7 +63,7 @@ function styleFor(kind: InspectionErrorKind): FailureStyle {
   };
 }
 
-export function FailureDialog({ kind, previewUrl, onAction }: FailureDialogProps) {
+export function FailureDialog({ kind, previewUrl, onAction, onClose }: FailureDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -85,11 +87,23 @@ export function FailureDialog({ kind, previewUrl, onAction }: FailureDialogProps
       aria-describedby={bodyId}
       onCancel={(event) => {
         event.preventDefault();
-        onAction();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose();
       }}
       className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-card bg-transparent p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
     >
-      <div className="flex flex-col items-center gap-4 rounded-card bg-white p-5 text-center sm:gap-5 sm:p-6">
+      <div className="relative flex flex-col items-center gap-4 rounded-card bg-white p-5 text-center sm:gap-5 sm:p-6">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={copy.periksa.failures.close}
+          className="glass-2 absolute right-3 top-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-pill text-ink"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+
         <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-pill border ${style.ring}`}>
           <Icon className={`h-7 w-7 ${style.iconColor}`} aria-hidden="true" />
         </span>
