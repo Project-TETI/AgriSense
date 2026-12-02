@@ -127,6 +127,13 @@ export interface InspectionInfo {
   actions?: string[];
 }
 
+export interface InspectionMetadata {
+  isBlurry?: boolean;
+  blurScore?: number;
+  leafBbox?: [number, number, number, number];
+  leafConfidence?: number;
+}
+
 export interface InspectionResult {
   id: string;
   outcome: InspectionOutcome;
@@ -137,6 +144,7 @@ export interface InspectionResult {
   confidencePercent: number;
   catalogAvailable: boolean;
   info?: InspectionInfo;
+  metadata?: InspectionMetadata;
 }
 
 export type InspectionErrorKind =

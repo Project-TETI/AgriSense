@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CircleCheck, RotateCcw, Clock } from 'lucide-react';
+import { AlertTriangle, CircleCheck, RotateCcw, Clock } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { mainNav } from '@/config/nav';
 import { formatFileSize } from '@/lib/format';
@@ -29,8 +29,20 @@ export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: 
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
-      <div className="xl:col-span-7 xl:col-start-6 xl:row-start-1">
+      <div className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1">
         <ResultStatusCard result={result} onRetry={onRetry} />
+
+        {result.metadata?.isBlurry ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-card border border-status-warn-line bg-status-warn-soft px-4 py-3 text-sm text-status-warn-ink"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <p>
+              <strong>Foto terdeteksi agak buram.</strong> Hasil analisis tetap ditampilkan, namun untuk akurasi terbaik disarankan mengambil ulang foto yang lebih fokus.
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <div className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
