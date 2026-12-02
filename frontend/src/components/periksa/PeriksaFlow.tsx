@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { DEFAULT_PLANT_CODE, PLANT_OPTIONS, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
+import { readLocationIdParam } from '@/lib/monitoring';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { submitInspection } from '@/services/inspection';
 import { InspectionError, type InspectionErrorKind, type InspectionResult } from '@/types/inspection';
@@ -11,6 +12,7 @@ import { StepIndicator, type StepNumber } from '@/components/periksa/StepIndicat
 import { UploadDropzone } from '@/components/periksa/UploadDropzone';
 import { CameraModal } from '@/components/periksa/CameraModal';
 import { PhotoPreview } from '@/components/periksa/PhotoPreview';
+import { InspectionLocationPicker } from '@/components/periksa/InspectionLocationPicker';
 import { PhotoTips } from '@/components/periksa/PhotoTips';
 import { CheckingState } from '@/components/periksa/CheckingState';
 import { ResultView } from '@/components/periksa/ResultView';
@@ -27,6 +29,10 @@ export function PeriksaFlow() {
   const [result, setResult] = useState<InspectionResult | null>(null);
   const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const [locationRefreshKey, setLocationRefreshKey] = useState(0);
+  const [locationSelectionError, setLocationSelectionError] = useState<string | null>(null);
+  const [requestedLocationId, setRequestedLocationId] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [selectedPlant, setSelectedPlant] = useState<string>(DEFAULT_PLANT_CODE);
   const pickRef = useRef<HTMLInputElement>(null);
@@ -36,6 +42,10 @@ export function PeriksaFlow() {
   const mountedRef = useRef(true);
 
   const isResult = stage === 'result' && result !== null;
+
+  useEffect(() => {
+    setRequestedLocationId(readLocationIdParam(window.location.search));
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -60,8 +70,14 @@ export function PeriksaFlow() {
     setFailure(null);
     setResult(null);
     setStage('pick');
+    setSelectedLocationId(null);
+    setLocationSelectionError(null);
     clear();
   }
+
+  const selectLocation = useCallback((locationId: string | null) => {
+    setSelectedLocationId(locationId);
+  }, []);
 
   async function submit(target: File) {
     if (submitInFlightRef.current) return;
@@ -72,7 +88,12 @@ export function PeriksaFlow() {
     setFailure(null);
     setStage('checking');
     try {
-      const submitted = await submitInspection(target, controller.signal, selectedPlant);
+      const submitted = await submitInspection(
+        target,
+        controller.signal,
+        selectedPlant,
+        selectedLocationId,
+      );
       if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
@@ -87,6 +108,23 @@ export function PeriksaFlow() {
         return;
       }
       const kind = cause instanceof InspectionError ? cause.kind : 'service';
+      if (
+        kind === 'invalid_location' ||
+        kind === 'location_not_found' ||
+        kind === 'location_plant_mismatch'
+      ) {
+        setSelectedLocationId(null);
+        setLocationRefreshKey((value) => value + 1);
+        setLocationSelectionError(
+          kind === 'invalid_location'
+            ? copy.periksa.locationErrors.invalid
+            : kind === 'location_not_found'
+              ? copy.periksa.locationErrors.notFound
+              : copy.periksa.locationErrors.plantMismatch,
+        );
+        setStage('pick');
+        return;
+      }
       if (INLINE_KINDS.includes(kind)) {
         clear();
         setStage('pick');
@@ -118,12 +156,7 @@ export function PeriksaFlow() {
           <p className="mt-1 text-base text-ink-muted">
             {isResult ? copy.periksa.result.subtitle : copy.periksa.subtitle}
           </p>
-          <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+        </div>
         <span className="hidden lg:block">
           <ProfileMenu />
         </span>
@@ -192,6 +225,17 @@ export function PeriksaFlow() {
                   previewUrl={previewUrl}
                   fileName={file.name}
                   fileSize={file.size}
+                  locationPicker={
+                    <InspectionLocationPicker
+                      plantCode={selectedPlant}
+                      requestedLocationId={requestedLocationId}
+                      selectedLocationId={selectedLocationId}
+                      refreshKey={locationRefreshKey}
+                      selectionError={locationSelectionError}
+                      onSelect={selectLocation}
+                      onClearSelectionError={() => setLocationSelectionError(null)}
+                    />
+                  }
                   onContinue={() => void submit(file)}
                   onChange={clear}
                 />
@@ -204,32 +248,23 @@ export function PeriksaFlow() {
                 />
               )}
             </div>
-            <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+          </div>
 
           <div className="xl:col-span-5">
             <PhotoTips />
-            <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
-          <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+          </div>
+        </div>
       )}
 
       {stage === 'failed' && failure ? (
         <FailureDialog kind={failure} previewUrl={previewUrl} onAction={onFailureAction} />
       ) : null}
+
+      <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
 
       <input ref={pickRef} type="file" accept={upload.accept} onChange={onInputChange} className="hidden" />
       <input

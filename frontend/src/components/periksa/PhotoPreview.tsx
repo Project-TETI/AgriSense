@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { copy } from '@/lib/copy/id';
 import { formatFileSize } from '@/lib/format';
 
@@ -8,11 +9,19 @@ interface PhotoPreviewProps {
   previewUrl: string;
   fileName: string;
   fileSize: number;
+  locationPicker: ReactNode;
   onContinue: () => void;
   onChange: () => void;
 }
 
-export function PhotoPreview({ previewUrl, fileName, fileSize, onContinue, onChange }: PhotoPreviewProps) {
+export function PhotoPreview({
+  previewUrl,
+  fileName,
+  fileSize,
+  locationPicker,
+  onContinue,
+  onChange,
+}: PhotoPreviewProps) {
   return (
     <div className="flex h-full flex-col gap-4">
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-card bg-brand-100">
@@ -25,6 +34,8 @@ export function PhotoPreview({ previewUrl, fileName, fileSize, onContinue, onCha
           {fileName} &middot; {formatFileSize(fileSize)}
         </p>
       </div>
+
+      {locationPicker}
 
       <div className="mt-auto flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <button type="button" onClick={onContinue} className="btn-primary h-control px-6 text-base">

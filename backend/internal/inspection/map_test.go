@@ -93,8 +93,9 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 	db := isolatedDB(t)
 
 	user := domain.User{Name: "Petani", Email: "petani@example.com", PasswordHash: "x"}
+	otherUser := domain.User{Name: "Petani Lain", Email: "petani-lain@example.com", PasswordHash: "x"}
 	plant := domain.Plant{Name: "tomato", DisplayName: "Tomat"}
-	for _, item := range []any{&user, &plant} {
+	for _, item := range []any{&user, &otherUser, &plant} {
 		if err := db.Create(item).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -157,6 +158,10 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 	if createW.Code != 201 {
 		t.Fatalf("create with coords: %d %s", createW.Code, createW.Body.String())
 	}
+	var createdInspection InspectionItem
+	if err := json.Unmarshal(createW.Body.Bytes(), &createdInspection); err != nil {
+		t.Fatal(err)
+	}
 
 	// Add healthy & old records that must NOT appear in default map query.
 	healthyClass := "healthy"
@@ -164,9 +169,12 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 	conf := 0.88
 	latHealthy, lngHealthy := -7.78, 110.38
 	latOld, lngOld := -7.79, 110.39
+	latOtherUser, lngOtherUser := -7.75, 110.35
+	otherUsersInspectionID := uuid.New()
 	for _, extra := range []domain.Inspection{
 		{UserID: user.ID, PlantID: plant.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &healthyClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latHealthy, Longitude: &lngHealthy, CreatedAt: fixedNow},
 		{UserID: user.ID, PlantID: plant.ID, DiseaseID: &disease.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &sickClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latOld, Longitude: &lngOld, CreatedAt: fixedNow.AddDate(0, 0, -45)},
+		{ID: otherUsersInspectionID, UserID: otherUser.ID, PlantID: plant.ID, DiseaseID: &disease.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &sickClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latOtherUser, Longitude: &lngOtherUser, CreatedAt: fixedNow},
 	} {
 		if err := db.Create(&extra).Error; err != nil {
 			t.Fatal(err)
@@ -189,7 +197,11 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 	if err := json.Unmarshal(mapW.Body.Bytes(), &mapResp); err != nil {
 		t.Fatal(err)
 	}
-	if len(mapResp.Points) != 1 || mapResp.Points[0].Latitude != -7.772 || mapResp.Points[0].Longitude != 110.377 {
+	if len(mapResp.Points) != 1 ||
+		mapResp.Points[0].ID != createdInspection.InspectionID ||
+		mapResp.Points[0].ID == otherUsersInspectionID ||
+		mapResp.Points[0].Latitude != -7.772 ||
+		mapResp.Points[0].Longitude != 110.377 {
 		t.Fatalf("unexpected map points: %+v", mapResp.Points)
 	}
 }

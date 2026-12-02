@@ -49,12 +49,14 @@ export async function submitInspection(
   file: File,
   signal: AbortSignal,
   plantCode: string = DEFAULT_PLANT_CODE,
+  locationId?: string | null,
 ): Promise<InspectionResult> {
   if (USE_MOCK) return submitMock(signal);
 
   const body = new FormData();
   body.append('plant', plantCode);
   body.append('file', file);
+  if (locationId) body.append('location_id', locationId);
 
   const request = new AbortController();
   const timer = setTimeout(() => request.abort(), CLIENT_TIMEOUT_MS);

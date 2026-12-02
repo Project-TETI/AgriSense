@@ -154,7 +154,10 @@ export type InspectionErrorKind =
   | 'service'
   | 'unauthorized'
   | 'size'
-  | 'format';
+  | 'format'
+  | 'invalid_location'
+  | 'location_not_found'
+  | 'location_plant_mismatch';
 
 export class InspectionError extends Error {
   readonly kind: InspectionErrorKind;

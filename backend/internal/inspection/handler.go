@@ -48,6 +48,22 @@ func fail(c *gin.Context, status int, code, message string) {
 	c.JSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
+func parseOptionalLocationID(values map[string][]string) (*uuid.UUID, bool) {
+	rawIDs, exists := values["location_id"]
+	if !exists {
+		return nil, true
+	}
+	if len(rawIDs) != 1 || rawIDs[0] == "" {
+		return nil, false
+	}
+	locationID, err := uuid.Parse(rawIDs[0])
+	if err != nil {
+		return nil, false
+	}
+	return &locationID, true
+}
+
+
 // DetectLeaf forwards a lightweight camera viewfinder frame to the ML leaf detector.
 func (h *Handler) DetectLeaf(c *gin.Context) {
 	if _, err := middleware.GetCurrentUserID(c); err != nil {
@@ -122,6 +138,11 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 400, coordCode, coordMsg)
 		return
 	}
+	locationID, ok := parseOptionalLocationID(form.Value)
+	if !ok {
+		fail(c, 400, "INVALID_LOCATION", "ID lokasi tidak valid")
+		return
+	}
 	plantName := form.Value["plant"][0]
 	if len(plantName) > 100 || !codePattern.MatchString(plantName) {
 		fail(c, 400, "INVALID_INPUT", "Kode tanaman tidak valid")
@@ -161,6 +182,24 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 		return
 	}
+	if locationID != nil {
+		var location domain.Location
+		locationErr := h.db.WithContext(c.Request.Context()).
+			Where("id = ? AND user_id = ?", *locationID, userID).
+			First(&location).Error
+		if errors.Is(locationErr, gorm.ErrRecordNotFound) {
+			fail(c, 404, "LOCATION_NOT_FOUND", "Lokasi tidak ditemukan")
+			return
+		}
+		if locationErr != nil {
+			fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+			return
+		}
+		if location.PlantID != plant.ID {
+			fail(c, 400, "LOCATION_PLANT_MISMATCH", "Tanaman lokasi tidak sesuai dengan pemeriksaan")
+			return
+		}
+	}
 	prediction, err := h.ml.Predict(c.Request.Context(), plantName, "image/"+format, data)
 	if err != nil {
 		var mlErr *MLError
@@ -192,11 +231,11 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
-	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
+	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, LocationID: locationID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
 	if disease != nil {
 		inspection.DiseaseID = &disease.ID
 	}
-	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Disease").Create(&inspection).Error; err != nil {
+	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Disease", "Location").Create(&inspection).Error; err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23")) {
 			h.cleanup(key)

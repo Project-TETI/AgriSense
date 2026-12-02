@@ -55,6 +55,7 @@ func main() {
 		log.Fatalf("Invalid inspection storage configuration: %v", err)
 	}
 	inspectionHandler := inspection.NewHandler(db, mlClient, storage, diseaseService, authConfig.JWTSecret)
+	locationHandler := inspection.NewLocationHandler(db)
 
 	userRepo := repository.NewUserRepository(db)
 	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
@@ -86,6 +87,10 @@ func main() {
 		apiV1.GET("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Get)
 		apiV1.DELETE("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Delete)
 		apiV1.GET("/inspections/:id/image", inspectionHandler.Image)
+		apiV1.POST("/locations", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), locationHandler.Create)
+		apiV1.GET("/locations", middleware.AuthMiddleware(authConfig.JWTSecret), locationHandler.List)
+		apiV1.GET("/locations/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.LocationMap)
+		apiV1.GET("/locations/:id/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.LocationInspections)
 	}
 
 	port := os.Getenv("PORT")

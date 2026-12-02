@@ -37,7 +37,7 @@ func parseFiniteCoord(raw string, min, max float64) (float64, bool) {
 
 func parseOptionalCoordinates(values map[string][]string) (lat, lng *float64, code, message string) {
 	for key := range values {
-		if key != "plant" && key != "latitude" && key != "longitude" {
+		if key != "plant" && key != "latitude" && key != "longitude" && key != "location_id" {
 			return nil, nil, "INVALID_INPUT", "Formulir tidak valid"
 		}
 	}
@@ -106,7 +106,8 @@ func parseBoundingBox(c *gin.Context) (boundingBox, bool) {
 }
 
 func (h *Handler) Map(c *gin.Context) {
-	if _, err := middleware.GetCurrentUserID(c); err != nil {
+	userID, err := middleware.GetCurrentUserID(c)
+	if err != nil {
 		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
 		return
 	}
@@ -151,6 +152,7 @@ func (h *Handler) Map(c *gin.Context) {
 	query := h.db.WithContext(c.Request.Context()).Model(&domain.Inspection{}).
 		Joins("JOIN plants ON plants.id = inspections.plant_id").
 		Preload("Plant").Preload("Disease").
+		Where("inspections.user_id = ?", userID).
 		Where("inspections.status = ? AND inspections.predicted_class IS NOT NULL AND inspections.predicted_class <> ? AND inspections.latitude IS NOT NULL AND inspections.longitude IS NOT NULL AND inspections.created_at >= ?",
 			"SUCCESS", "healthy", since)
 
