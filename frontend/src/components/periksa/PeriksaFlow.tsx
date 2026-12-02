@@ -9,6 +9,7 @@ import { InspectionError, type InspectionErrorKind, type InspectionResult } from
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { StepIndicator, type StepNumber } from '@/components/periksa/StepIndicator';
 import { UploadDropzone } from '@/components/periksa/UploadDropzone';
+import { CameraModal } from '@/components/periksa/CameraModal';
 import { PhotoPreview } from '@/components/periksa/PhotoPreview';
 import { PhotoTips } from '@/components/periksa/PhotoTips';
 import { CheckingState } from '@/components/periksa/CheckingState';
@@ -26,6 +27,7 @@ export function PeriksaFlow() {
   const [result, setResult] = useState<InspectionResult | null>(null);
   const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -115,7 +117,12 @@ export function PeriksaFlow() {
           <p className="mt-1 text-base text-ink-muted">
             {isResult ? copy.periksa.result.subtitle : copy.periksa.subtitle}
           </p>
-        </div>
+          <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
+    </div>
         <span className="hidden lg:block">
           <ProfileMenu />
         </span>
@@ -162,15 +169,30 @@ export function PeriksaFlow() {
                 error={error}
                 isDragging={isDragging}
                 onPick={() => pickRef.current?.click()}
-                onCapture={() => captureRef.current?.click()}
+                onCapture={() => setCameraOpen(true)}
               />
             )}
-          </div>
+            <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
+    </div>
 
           <div className="xl:col-span-5">
             <PhotoTips />
-          </div>
-        </div>
+            <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
+    </div>
+          <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
+    </div>
       )}
 
       {stage === 'failed' && failure ? (
