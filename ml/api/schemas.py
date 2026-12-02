@@ -26,6 +26,12 @@ class PredictResponse(BaseModel):
     metadata: Optional[Dict[str, Any]] = Field(default=None, description="Blur warning and leaf bounding box metadata")
 
 
+class DetectLeafResponse(BaseModel):
+    detected: bool = Field(..., description="Whether a leaf was detected in the frame")
+    bbox: Optional[List[int]] = Field(default=None, description="Detected leaf bounding box [x1, y1, x2, y2]")
+    confidence: Optional[float] = Field(default=None, description="Leaf detection confidence (0.0 - 1.0)")
+
+
 class SupportedPlantsResponse(BaseModel):
     plants: List[str] = Field(..., description="List of supported plant species with available models")
 

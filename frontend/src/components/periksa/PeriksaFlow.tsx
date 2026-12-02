@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { DEFAULT_PLANT_CODE, upload } from '@/config/upload';
+import { DEFAULT_PLANT_CODE, PLANT_OPTIONS, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
 import { readLocationIdParam } from '@/lib/monitoring';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
@@ -34,6 +34,7 @@ export function PeriksaFlow() {
   const [locationSelectionError, setLocationSelectionError] = useState<string | null>(null);
   const [requestedLocationId, setRequestedLocationId] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [selectedPlant, setSelectedPlant] = useState<string>(DEFAULT_PLANT_CODE);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -87,7 +88,12 @@ export function PeriksaFlow() {
     setFailure(null);
     setStage('checking');
     try {
-      const submitted = await submitInspection(target, controller.signal, selectedLocationId);
+      const submitted = await submitInspection(
+        target,
+        controller.signal,
+        selectedPlant,
+        selectedLocationId,
+      );
       if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
@@ -176,7 +182,7 @@ export function PeriksaFlow() {
       ) : (
         <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
           <div
-            className="glass-1 min-h-panel rounded-card p-4 md:p-5 xl:col-span-7"
+            className="glass-1 flex min-h-panel flex-col gap-4 rounded-card p-4 md:p-5 xl:col-span-7"
             onDragOver={(event) => {
               event.preventDefault();
               setIsDragging(true);
@@ -184,33 +190,64 @@ export function PeriksaFlow() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={onDrop}
           >
-            {file && previewUrl ? (
-              <PhotoPreview
-                previewUrl={previewUrl}
-                fileName={file.name}
-                fileSize={file.size}
-                locationPicker={
-                  <InspectionLocationPicker
-                    plantCode={DEFAULT_PLANT_CODE}
-                    requestedLocationId={requestedLocationId}
-                    selectedLocationId={selectedLocationId}
-                    refreshKey={locationRefreshKey}
-                    selectionError={locationSelectionError}
-                    onSelect={selectLocation}
-                    onClearSelectionError={() => setLocationSelectionError(null)}
-                  />
-                }
-                onContinue={() => void submit(file)}
-                onChange={clear}
-              />
-            ) : (
-              <UploadDropzone
-                error={error}
-                isDragging={isDragging}
-                onPick={() => pickRef.current?.click()}
-                onCapture={() => setCameraOpen(true)}
-              />
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <span className="text-sm font-semibold text-ink">Jenis Tanaman</span>
+              <div role="radiogroup" aria-label="Pilih jenis tanaman" className="flex flex-wrap gap-2">
+                {PLANT_OPTIONS.map((plant) => {
+                  const selected = selectedPlant === plant.code;
+                  return (
+                    <button
+                      key={plant.code}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={!plant.available}
+                      onClick={() => setSelectedPlant(plant.code)}
+                      className={`h-9 rounded-pill px-4 text-sm font-semibold transition-colors ${
+                        !plant.available
+                          ? 'cursor-not-allowed border border-line bg-brand-50/50 text-ink-muted opacity-60'
+                          : selected
+                            ? 'bg-brand-700 text-white shadow-sm'
+                            : 'border border-line bg-white text-ink hover:bg-brand-50'
+                      }`}
+                    >
+                      {plant.label}
+                      {!plant.available ? ' (Segera)' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1">
+              {file && previewUrl ? (
+                <PhotoPreview
+                  previewUrl={previewUrl}
+                  fileName={file.name}
+                  fileSize={file.size}
+                  locationPicker={
+                    <InspectionLocationPicker
+                      plantCode={selectedPlant}
+                      requestedLocationId={requestedLocationId}
+                      selectedLocationId={selectedLocationId}
+                      refreshKey={locationRefreshKey}
+                      selectionError={locationSelectionError}
+                      onSelect={selectLocation}
+                      onClearSelectionError={() => setLocationSelectionError(null)}
+                    />
+                  }
+                  onContinue={() => void submit(file)}
+                  onChange={clear}
+                />
+              ) : (
+                <UploadDropzone
+                  error={error}
+                  isDragging={isDragging}
+                  onPick={() => pickRef.current?.click()}
+                  onCapture={() => setCameraOpen(true)}
+                />
+              )}
+            </div>
           </div>
 
           <div className="xl:col-span-5">

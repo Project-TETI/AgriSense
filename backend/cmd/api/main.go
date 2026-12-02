@@ -80,6 +80,7 @@ func main() {
 		apiV1.GET("/diseases", diseaseHandler.GetDiseases)
 		apiV1.GET("/plants/:plant_name/diseases/:class_name", diseaseHandler.GetDiseaseByPlantAndClass)
 		apiV1.POST("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), inspectionHandler.Create)
+		apiV1.POST("/inspections/detect-leaf", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.DetectLeaf)
 		apiV1.GET("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.List)
 		apiV1.GET("/inspections/summary", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Summary)
 		apiV1.GET("/inspections/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Map)
