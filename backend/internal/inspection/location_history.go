@@ -76,7 +76,7 @@ func (h *Handler) LocationInspections(c *gin.Context) {
 	}
 
 	var rows []domain.Inspection
-	if err := base.Preload("Plant").Preload("Disease").
+	if err := base.Preload("Plant").Preload("Detections.Disease").
 		Order("created_at DESC, id DESC").
 		Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
 		fail(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Riwayat lokasi tidak dapat diambil")

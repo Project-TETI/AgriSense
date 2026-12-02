@@ -18,11 +18,23 @@ class MLAPIError(HTTPException):
         self.message = message
 
 
+class DetectionBox(BaseModel):
+    class_name: str
+    confidence: float
+    bbox: List[int]
+
+
+class DiseaseSummaryItem(BaseModel):
+    class_name: str
+    max_confidence: float
+    count: int
+
+
 class PredictResponse(BaseModel):
     plant: str = Field(..., description="Target plant species evaluated")
-    class_name: str = Field(..., description="Detected disease class name or 'unknown'")
-    confidence_score: float = Field(..., description="Probability confidence score (0.0 - 1.0)")
     status: str = Field(..., description="Inference status: 'SUCCESS' or 'UNCERTAIN'")
+    detections: List[DetectionBox] = Field(default_factory=list, description="All detected bounding boxes")
+    diseases_summary: List[DiseaseSummaryItem] = Field(default_factory=list, description="Unique non-healthy diseases detected")
     metadata: Optional[Dict[str, Any]] = Field(default=None, description="Blur warning and leaf bounding box metadata")
 
 

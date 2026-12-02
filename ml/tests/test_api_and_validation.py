@@ -7,11 +7,10 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
-import torch
 from fastapi import UploadFile
 from PIL import Image
 
-from ml.api.main import predict_leaf_disease
+from ml.api.main import health_check, predict_leaf_disease
 from ml.api.predictor import InvalidPlantError, ModelUnavailableError, MultiModelService
 from ml.api.schemas import MLAPIError
 from ml.api.validator import MAX_FILE_SIZE, validate_image_bytes, validate_image_upload
@@ -31,6 +30,11 @@ def _crisp_pattern(base_rgb: tuple[int, int, int], alt_rgb: tuple[int, int, int]
 
 
 class ValidatorAndAPITest(unittest.TestCase):
+    def test_health_endpoint_returns_healthy(self):
+        resp = asyncio.run(health_check())
+        self.assertEqual(resp.status, "healthy")
+        self.assertEqual(resp.device, "cpu")
+
     def test_corrupted_bytes_and_fake_mime_are_rejected_with_400(self):
         with self.assertRaises(MLAPIError) as raised:
             validate_image_bytes(b"not-actually-a-jpeg")
@@ -87,42 +91,41 @@ class ValidatorAndAPITest(unittest.TestCase):
             self.assertEqual(raised.exception.status_code, 400)
             self.assertEqual(raised.exception.error_code, "INVALID_PLANT")
 
-    def test_per_plant_config_and_class_head_validation(self):
+    def test_per_plant_config_and_onnx_session_loading(self):
         with tempfile.TemporaryDirectory() as directory:
             rice_dir = Path(directory) / "rice"
             rice_dir.mkdir()
             (rice_dir / "class_names.json").write_text('["healthy", "leaf_blast"]', encoding="utf-8")
             (rice_dir / "config.json").write_text(
-                json.dumps({"model_name": "efficientnet_b0", "confidence_threshold": 0.75, "image_size": 256}),
+                json.dumps({
+                    "model_type": "rtdetr_onnx",
+                    "weights_file": "ob_rice.onnx",
+                    "confidence_threshold": 0.75,
+                    "image_size": 640,
+                }),
                 encoding="utf-8",
             )
-            (rice_dir / "model.pt").touch()
+            (rice_dir / "ob_rice.onnx").touch()
 
             service = MultiModelService()
             service.weights_dir = Path(directory)
 
-            # Matching head (2 classes) succeeds.
-            good_model = MagicMock()
-            good_model.classifier = torch.nn.Sequential(torch.nn.Dropout(0.2), torch.nn.Linear(1280, 2))
-            good_model.to.return_value = good_model
-            with patch("ml.api.predictor.LeafClassifier", return_value=good_model) as clf_cls, patch(
-                "ml.api.predictor.torch.load", return_value={}
-            ):
+            mock_session = MagicMock()
+            with patch("ml.api.predictor.ort.InferenceSession", return_value=mock_session) as ort_cls:
                 self.assertTrue(service.load_plant_model("rice"))
-            clf_cls.assert_called_once_with(model_name="efficientnet_b0", num_classes=2, pretrained=False)
+            ort_cls.assert_called_once()
             self.assertEqual(service.configs["rice"].confidence_threshold, 0.75)
-            self.assertEqual(service.configs["rice"].image_size, 256)
+            self.assertEqual(service.configs["rice"].image_size, 640)
 
-            # Mismatched head (3 outputs vs 2 class names) raises ModelUnavailableError.
+            # Unsupported model_type raises ModelUnavailableError.
+            (rice_dir / "config.json").write_text(
+                json.dumps({"model_type": "classifier"}),
+                encoding="utf-8",
+            )
             service2 = MultiModelService()
             service2.weights_dir = Path(directory)
-            bad_model = MagicMock()
-            bad_model.classifier = torch.nn.Sequential(torch.nn.Dropout(0.2), torch.nn.Linear(1280, 3))
-            with patch("ml.api.predictor.LeafClassifier", return_value=bad_model), patch(
-                "ml.api.predictor.torch.load", return_value={}
-            ):
-                with self.assertRaises(ModelUnavailableError):
-                    service2.load_plant_model("rice")
+            with self.assertRaises(ModelUnavailableError):
+                service2.load_plant_model("rice")
 
 
 if __name__ == "__main__":

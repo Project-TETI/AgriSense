@@ -92,23 +92,11 @@ function isLocationMapPoint(value: unknown): value is LocationMapPointDto {
     typeof value.longitude === 'number' &&
     Number.isFinite(value.longitude) &&
     typeof value.status === 'string' &&
-    isNullableString(value.predicted_class) &&
-    isNullableFiniteNumber(value.confidence) &&
     typeof value.created_at === 'string' &&
     !Number.isNaN(Date.parse(value.created_at)) &&
-    isCondition(value.condition)
-  );
-}
-
-function isDiseaseInfo(value: unknown): value is NonNullable<LocationInspectionDto['disease_info']> {
-  return (
-    isRecord(value) &&
-    typeof value.class_name === 'string' &&
-    typeof value.display_name === 'string' &&
-    typeof value.cause === 'string' &&
-    typeof value.description === 'string' &&
-    isNullableString(value.symptoms) &&
-    typeof value.recommendation === 'string'
+    isCondition(value.condition) &&
+    Array.isArray(value.detected_classes) &&
+    value.detected_classes.every((item) => typeof item === 'string')
   );
 }
 
@@ -118,12 +106,10 @@ function isLocationInspection(value: unknown): value is LocationInspectionDto {
     typeof value.inspection_id === 'string' &&
     typeof value.plant === 'string' &&
     typeof value.plant_display_name === 'string' &&
-    typeof value.predicted_class === 'string' &&
-    typeof value.confidence_score === 'number' &&
-    Number.isFinite(value.confidence_score) &&
     typeof value.status === 'string' &&
-    (value.disease_info === null || isDiseaseInfo(value.disease_info)) &&
-    (value.catalog_available === null || typeof value.catalog_available === 'boolean') &&
+    typeof value.condition === 'string' &&
+    Array.isArray(value.detected_diseases) &&
+    Array.isArray(value.detections) &&
     typeof value.image_url === 'string' &&
     isNullableString(value.location_id) &&
     isNullableFiniteNumber(value.latitude) &&

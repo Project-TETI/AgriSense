@@ -1,15 +1,16 @@
 import { confidencePercent, formatPredictionClass } from '@/lib/format';
 import {
   InspectionError,
+  type DetectedDisease,
+  type DetectedDiseaseDto,
+  type DetectionBox,
+  type DetectionBoxDto,
   type InspectionInfo,
   type InspectionMetadata,
   type InspectionResult,
 } from '@/types/inspection';
 
-/** Kelas yang menandakan daun sehat (ml/weights/<plant>/class_names.json). */
-const HEALTHY_CLASS = 'healthy';
-
-/** Cermin JSON respons 201 dari backend/internal/inspection/handler.go. */
+/** Cermin JSON respons 201 dari backend/internal/inspection/dto.go. */
 export interface DiseaseInfoDto {
   class_name: string;
   display_name: string;
@@ -25,17 +26,21 @@ export interface InspectionResponseDto {
   inspection_id: string;
   plant: string;
   plant_display_name: string;
-  predicted_class: string;
-  confidence_score: number;
   status: InspectionResponseStatus;
-  disease_info: DiseaseInfoDto | null;
-  catalog_available: boolean | null;
+  condition: 'healthy' | 'sick' | 'uncertain';
+  detected_diseases: DetectedDiseaseDto[];
+  detections: DetectionBoxDto[];
+  is_blurry?: boolean | null;
+  blur_score?: number | null;
   image_url: string;
   latitude: number | null;
   longitude: number | null;
   created_at: string;
   message?: string;
   metadata?: {
+    image_width?: number;
+    image_height?: number;
+    inference_time_ms?: number;
     is_blurry?: boolean;
     blur_score?: number;
     leaf_bbox?: number[];
@@ -67,6 +72,32 @@ function isNullableFiniteNumber(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isFinite(value));
 }
 
+function isDetectedDiseaseDto(value: unknown): value is DetectedDiseaseDto {
+  return (
+    isRecord(value) &&
+    typeof value.class_name === 'string' &&
+    typeof value.display_name === 'string' &&
+    typeof value.count === 'number' &&
+    typeof value.max_confidence === 'number' &&
+    Number.isFinite(value.max_confidence) &&
+    typeof value.catalog_available === 'boolean' &&
+    (value.disease_info === null || isDiseaseInfoDto(value.disease_info))
+  );
+}
+
+function isDetectionBoxDto(value: unknown): value is DetectionBoxDto {
+  return (
+    isRecord(value) &&
+    typeof value.class_name === 'string' &&
+    typeof value.display_name === 'string' &&
+    typeof value.confidence === 'number' &&
+    Number.isFinite(value.confidence) &&
+    Array.isArray(value.bbox) &&
+    value.bbox.length === 4 &&
+    value.bbox.every((n) => typeof n === 'number' && Number.isFinite(n))
+  );
+}
+
 export function isInspectionResponseDto(value: unknown): value is InspectionResponseDto {
   if (!isRecord(value)) return false;
   return (
@@ -74,16 +105,12 @@ export function isInspectionResponseDto(value: unknown): value is InspectionResp
     value.inspection_id.length > 0 &&
     typeof value.plant === 'string' &&
     typeof value.plant_display_name === 'string' &&
-    typeof value.predicted_class === 'string' &&
-    value.predicted_class.length > 0 &&
-    typeof value.confidence_score === 'number' &&
-    Number.isFinite(value.confidence_score) &&
-    value.confidence_score >= 0 &&
-    value.confidence_score <= 1 &&
-    ((value.status === 'SUCCESS' && value.predicted_class !== 'unknown') ||
-      (value.status === 'UNCERTAIN' && value.predicted_class === 'unknown')) &&
-    (value.disease_info === null || isDiseaseInfoDto(value.disease_info)) &&
-    (value.catalog_available === null || typeof value.catalog_available === 'boolean') &&
+    (value.status === 'SUCCESS' || value.status === 'UNCERTAIN') &&
+    (value.condition === 'healthy' || value.condition === 'sick' || value.condition === 'uncertain') &&
+    Array.isArray(value.detected_diseases) &&
+    value.detected_diseases.every(isDetectedDiseaseDto) &&
+    Array.isArray(value.detections) &&
+    value.detections.every(isDetectionBoxDto) &&
     typeof value.image_url === 'string' &&
     value.image_url.length > 0 &&
     isNullableFiniteNumber(value.latitude) &&
@@ -114,46 +141,79 @@ function toInfo(dto: DiseaseInfoDto): InspectionInfo | undefined {
   return hasContent ? info : undefined;
 }
 
-function toMetadata(dto: InspectionResponseDto['metadata']): InspectionMetadata | undefined {
-  if (!dto) return undefined;
+function toMetadata(dto: InspectionResponseDto): InspectionMetadata | undefined {
+  const meta = dto.metadata;
   const bbox =
-    Array.isArray(dto.leaf_bbox) &&
-    dto.leaf_bbox.length === 4 &&
-    dto.leaf_bbox.every((n) => typeof n === 'number' && Number.isFinite(n))
-      ? (dto.leaf_bbox as [number, number, number, number])
+    meta &&
+    Array.isArray(meta.leaf_bbox) &&
+    meta.leaf_bbox.length === 4 &&
+    meta.leaf_bbox.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? (meta.leaf_bbox as [number, number, number, number])
       : undefined;
+  const isBlurry = meta?.is_blurry === true || dto.is_blurry === true;
+  const blurScore =
+    typeof meta?.blur_score === 'number'
+      ? meta.blur_score
+      : typeof dto.blur_score === 'number'
+        ? dto.blur_score
+        : undefined;
+  if (!meta && !isBlurry && blurScore === undefined) return undefined;
   return {
-    isBlurry: dto.is_blurry === true,
-    blurScore: typeof dto.blur_score === 'number' ? dto.blur_score : undefined,
+    imageWidth: typeof meta?.image_width === 'number' ? meta.image_width : undefined,
+    imageHeight: typeof meta?.image_height === 'number' ? meta.image_height : undefined,
+    isBlurry,
+    blurScore,
     leafBbox: bbox,
-    leafConfidence: typeof dto.leaf_confidence === 'number' ? dto.leaf_confidence : undefined,
+    leafConfidence: typeof meta?.leaf_confidence === 'number' ? meta.leaf_confidence : undefined,
   };
 }
 
 export function toInspectionResult(dto: InspectionResponseDto): InspectionResult {
   const plantName = dto.plant_display_name;
-  const confidence = confidencePercent(dto.confidence_score);
-  const metadata = toMetadata(dto.metadata);
+  const metadata = toMetadata(dto);
 
-  if (dto.status === 'UNCERTAIN') {
-    return { id: dto.inspection_id, outcome: 'uncertain', plantName, confidencePercent: confidence, catalogAvailable: false, metadata };
-  }
+  const detectedDiseases: DetectedDisease[] = dto.detected_diseases.map((d) => {
+    const catalogAvailable = d.catalog_available && d.disease_info !== null;
+    return {
+      className: d.class_name,
+      displayName: d.display_name || formatPredictionClass(d.class_name),
+      count: d.count,
+      confidencePercent: confidencePercent(d.max_confidence),
+      catalogAvailable,
+      info: catalogAvailable && d.disease_info ? toInfo(d.disease_info) : undefined,
+    };
+  });
 
-  if (dto.predicted_class === HEALTHY_CLASS) {
-    return { id: dto.inspection_id, outcome: 'healthy', plantName, confidencePercent: confidence, catalogAvailable: true, metadata };
-  }
+  const detections: DetectionBox[] = dto.detections.map((b) => ({
+    className: b.class_name,
+    displayName: b.display_name || formatPredictionClass(b.class_name),
+    confidencePercent: confidencePercent(b.confidence),
+    bbox: b.bbox,
+  }));
 
-  const catalogAvailable = dto.catalog_available === true && dto.disease_info !== null;
+  const maxScore =
+    dto.detected_diseases.length > 0
+      ? Math.max(...dto.detected_diseases.map((d) => d.max_confidence))
+      : dto.detections.length > 0
+        ? Math.max(...dto.detections.map((d) => d.confidence))
+        : 0;
+  const confidence = confidencePercent(maxScore);
+
+  const outcome =
+    dto.condition === 'uncertain' || dto.status === 'UNCERTAIN'
+      ? 'uncertain'
+      : dto.condition === 'healthy' || detectedDiseases.length === 0
+        ? 'healthy'
+        : 'diseased';
+
   return {
     id: dto.inspection_id,
-    outcome: 'diseased',
+    outcome,
     plantName,
+    imageUrl: dto.image_url,
+    detectedDiseases,
+    detections,
     confidencePercent: confidence,
-    catalogAvailable,
-    diseaseName: catalogAvailable
-      ? (dto.disease_info?.display_name ?? formatPredictionClass(dto.predicted_class))
-      : formatPredictionClass(dto.predicted_class),
-    info: catalogAvailable && dto.disease_info ? toInfo(dto.disease_info) : undefined,
     metadata,
   };
 }
