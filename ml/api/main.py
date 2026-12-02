@@ -59,7 +59,7 @@ async def predict_leaf_disease(
 ):
     image_bytes, blur_meta = await validate_image_upload(file)
     try:
-        class_name, confidence, status, leaf_meta = await run_in_threadpool(
+        result, leaf_meta = await run_in_threadpool(
             model_service.predict, image_bytes, plant=plant
         )
     except NotLeafError as e:
@@ -78,9 +78,9 @@ async def predict_leaf_disease(
 
     return PredictResponse(
         plant=plant.lower().strip(),
-        class_name=class_name,
-        confidence_score=confidence,
-        status=status,
+        status=result["status"],
+        detections=result["detections"],
+        diseases_summary=result["diseases_summary"],
         metadata=metadata,
     )
 

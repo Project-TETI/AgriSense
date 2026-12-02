@@ -46,6 +46,7 @@ func InitDB() (*gorm.DB, error) {
 		&domain.Disease{},
 		&domain.Location{},
 		&domain.Inspection{},
+		&domain.InspectionDetection{},
 	)
 
 	if err != nil {

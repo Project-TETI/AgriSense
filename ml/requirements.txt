@@ -1,5 +1,3 @@
-lightning
-torchmetrics
 fastapi
 uvicorn[standard]
 python-multipart

@@ -101,22 +101,41 @@ func (d *Disease) BeforeCreate(tx *gorm.DB) (err error) {
 }
 
 type Inspection struct {
-	ID              uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
-	UserID          uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
-	PlantID         uuid.UUID  `gorm:"type:uuid;not null;index" json:"plant_id"`
-	LocationID      *uuid.UUID `gorm:"type:uuid;index:idx_inspections_location_id" json:"-"`
-	DiseaseID       *uuid.UUID `gorm:"type:uuid;index" json:"disease_id,omitempty"`
-	ImageURL        string     `gorm:"type:text;not null" json:"image_url"`
-	PredictedClass  *string    `gorm:"type:varchar(150)" json:"predicted_class,omitempty"`
-	ConfidenceScore *float64   `gorm:"type:float" json:"confidence_score,omitempty"`
-	Status          string     `gorm:"type:varchar(50);not null;index" json:"status"`
-	Latitude        *float64   `gorm:"type:double precision" json:"latitude,omitempty"`
-	Longitude       *float64   `gorm:"type:double precision" json:"longitude,omitempty"`
-	CreatedAt       time.Time  `gorm:"not null;index" json:"created_at"`
-	User            User       `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE;" json:"user,omitempty"`
-	Plant           Plant      `gorm:"foreignKey:PlantID;" json:"plant,omitempty"`
-	Location        *Location  `gorm:"foreignKey:LocationID;constraint:OnDelete:SET NULL;" json:"-"`
-	Disease         *Disease   `gorm:"foreignKey:DiseaseID;" json:"disease,omitempty"`
+	ID         uuid.UUID             `gorm:"type:uuid;primaryKey" json:"id"`
+	UserID     uuid.UUID             `gorm:"type:uuid;not null;index" json:"user_id"`
+	PlantID    uuid.UUID             `gorm:"type:uuid;not null;index" json:"plant_id"`
+	LocationID *uuid.UUID            `gorm:"type:uuid;index:idx_inspections_location_id" json:"-"`
+	ImageURL   string                `gorm:"type:text;not null" json:"image_url"`
+	Status     string                `gorm:"type:varchar(50);not null;index" json:"status"`
+	IsBlurry   bool                  `gorm:"not null;default:false" json:"is_blurry"`
+	BlurScore  *float64              `gorm:"type:float" json:"blur_score,omitempty"`
+	Latitude   *float64              `gorm:"type:double precision" json:"latitude,omitempty"`
+	Longitude  *float64              `gorm:"type:double precision" json:"longitude,omitempty"`
+	CreatedAt  time.Time             `gorm:"not null;index" json:"created_at"`
+	User       User                  `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE;" json:"user,omitempty"`
+	Plant      Plant                 `gorm:"foreignKey:PlantID;" json:"plant,omitempty"`
+	Location   *Location             `gorm:"foreignKey:LocationID;constraint:OnDelete:SET NULL;" json:"-"`
+	Detections []InspectionDetection `gorm:"foreignKey:InspectionID;constraint:OnDelete:CASCADE;" json:"detections,omitempty"`
+}
+
+type InspectionDetection struct {
+	ID           uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
+	InspectionID uuid.UUID  `gorm:"type:uuid;not null;index:idx_inspection_detections_inspection_id" json:"inspection_id"`
+	DiseaseID    *uuid.UUID `gorm:"type:uuid;index" json:"disease_id,omitempty"`
+	ClassName    string     `gorm:"type:varchar(150);not null;index:idx_inspection_detections_class_name" json:"class_name"`
+	Confidence   float64    `gorm:"type:float;not null" json:"confidence"`
+	BBoxX1       int        `gorm:"not null;default:0" json:"bbox_x1"`
+	BBoxY1       int        `gorm:"not null;default:0" json:"bbox_y1"`
+	BBoxX2       int        `gorm:"not null;default:0" json:"bbox_x2"`
+	BBoxY2       int        `gorm:"not null;default:0" json:"bbox_y2"`
+	Disease      *Disease   `gorm:"foreignKey:DiseaseID;" json:"disease,omitempty"`
+}
+
+func (d *InspectionDetection) BeforeCreate(tx *gorm.DB) (err error) {
+	if d.ID == uuid.Nil {
+		d.ID = uuid.New()
+	}
+	return
 }
 
 func (i *Inspection) BeforeCreate(tx *gorm.DB) (err error) {

@@ -67,15 +67,32 @@ export interface DashboardDiseaseInfoDto {
   recommendation: string;
 }
 
+export interface DetectedDiseaseDto {
+  class_name: string;
+  display_name: string;
+  count: number;
+  max_confidence: number;
+  catalog_available: boolean;
+  disease_info: DashboardDiseaseInfoDto | null;
+}
+
+export interface DetectionBoxDto {
+  class_name: string;
+  display_name: string;
+  confidence: number;
+  bbox: [number, number, number, number];
+}
+
 export interface DashboardInspectionDto {
   inspection_id: string;
   plant: string;
   plant_display_name: string;
-  predicted_class: string;
-  confidence_score: number;
   status: string;
-  disease_info: DashboardDiseaseInfoDto | null;
-  catalog_available: boolean | null;
+  condition: string;
+  detected_diseases: DetectedDiseaseDto[];
+  detections: DetectionBoxDto[];
+  is_blurry?: boolean | null;
+  blur_score?: number | null;
   image_url: string;
   latitude: number | null;
   longitude: number | null;
@@ -128,22 +145,41 @@ export interface InspectionInfo {
 }
 
 export interface InspectionMetadata {
+  imageWidth?: number;
+  imageHeight?: number;
   isBlurry?: boolean;
   blurScore?: number;
   leafBbox?: [number, number, number, number];
   leafConfidence?: number;
 }
 
-export interface InspectionResult {
-  id: string;
-  outcome: InspectionOutcome;
-  plantName: string;
-  diseaseName?: string;
-  imageUrl?: string;
+export interface DetectedDisease {
+  className: string;
+  displayName: string;
+  count: number;
   /** 0-100. */
   confidencePercent: number;
   catalogAvailable: boolean;
   info?: InspectionInfo;
+}
+
+export interface DetectionBox {
+  className: string;
+  displayName: string;
+  /** 0-100. */
+  confidencePercent: number;
+  bbox: [number, number, number, number];
+}
+
+export interface InspectionResult {
+  id: string;
+  outcome: InspectionOutcome;
+  plantName: string;
+  imageUrl?: string;
+  detectedDiseases: DetectedDisease[];
+  detections: DetectionBox[];
+  /** 0-100. */
+  confidencePercent: number;
   metadata?: InspectionMetadata;
 }
 

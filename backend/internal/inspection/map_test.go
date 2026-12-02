@@ -110,7 +110,7 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 
 	mlServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"plant":"tomato","class_name":"early_blight","confidence_score":0.94,"status":"SUCCESS"}`))
+		_, _ = w.Write([]byte(`{"plant":"tomato","status":"SUCCESS","detections":[{"class_name":"early_blight","confidence":0.94,"bbox":[10,10,100,100]}],"diseases_summary":[{"class_name":"early_blight","count":1,"max_confidence":0.94}]}`))
 	}))
 	t.Cleanup(mlServer.Close)
 	ml, err := NewMLClient(mlServer.URL)
@@ -164,17 +164,27 @@ func TestDiseaseMapAndCoordinatesIntegration(t *testing.T) {
 	}
 
 	// Add healthy & old records that must NOT appear in default map query.
-	healthyClass := "healthy"
-	sickClass := "early_blight"
 	conf := 0.88
 	latHealthy, lngHealthy := -7.78, 110.38
 	latOld, lngOld := -7.79, 110.39
 	latOtherUser, lngOtherUser := -7.75, 110.35
 	otherUsersInspectionID := uuid.New()
 	for _, extra := range []domain.Inspection{
-		{UserID: user.ID, PlantID: plant.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &healthyClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latHealthy, Longitude: &lngHealthy, CreatedAt: fixedNow},
-		{UserID: user.ID, PlantID: plant.ID, DiseaseID: &disease.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &sickClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latOld, Longitude: &lngOld, CreatedAt: fixedNow.AddDate(0, 0, -45)},
-		{ID: otherUsersInspectionID, UserID: otherUser.ID, PlantID: plant.ID, DiseaseID: &disease.ID, ImageURL: uuid.NewString() + ".png", PredictedClass: &sickClass, ConfidenceScore: &conf, Status: "SUCCESS", Latitude: &latOtherUser, Longitude: &lngOtherUser, CreatedAt: fixedNow},
+		{
+			UserID: user.ID, PlantID: plant.ID, ImageURL: uuid.NewString() + ".png", Status: "SUCCESS",
+			Latitude: &latHealthy, Longitude: &lngHealthy, CreatedAt: fixedNow,
+			Detections: []domain.InspectionDetection{{ClassName: "healthy", Confidence: conf, BBoxX1: 1, BBoxY1: 1, BBoxX2: 10, BBoxY2: 10}},
+		},
+		{
+			UserID: user.ID, PlantID: plant.ID, ImageURL: uuid.NewString() + ".png", Status: "SUCCESS",
+			Latitude: &latOld, Longitude: &lngOld, CreatedAt: fixedNow.AddDate(0, 0, -45),
+			Detections: []domain.InspectionDetection{{DiseaseID: &disease.ID, ClassName: "early_blight", Confidence: conf, BBoxX1: 1, BBoxY1: 1, BBoxX2: 10, BBoxY2: 10}},
+		},
+		{
+			ID: otherUsersInspectionID, UserID: otherUser.ID, PlantID: plant.ID, ImageURL: uuid.NewString() + ".png", Status: "SUCCESS",
+			Latitude: &latOtherUser, Longitude: &lngOtherUser, CreatedAt: fixedNow,
+			Detections: []domain.InspectionDetection{{DiseaseID: &disease.ID, ClassName: "early_blight", Confidence: conf, BBoxX1: 1, BBoxY1: 1, BBoxX2: 10, BBoxY2: 10}},
+		},
 	} {
 		if err := db.Create(&extra).Error; err != nil {
 			t.Fatal(err)

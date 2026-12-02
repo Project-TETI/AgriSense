@@ -67,14 +67,31 @@ export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
         </div>
       </div>
 
-      {result.outcome === 'diseased' && result.diseaseName ? (
-        <div>
-          <p className="text-sm text-ink-muted">{copy.periksa.result.diseaseLabel}</p>
-          <p className="text-lg font-bold text-ink">{result.diseaseName}</p>
+      {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-ink-muted">
+            {copy.periksa.result.diseaseLabel} ({result.detectedDiseases.length})
+          </p>
+          <ul className="space-y-3">
+            {result.detectedDiseases.map((disease) => (
+              <li
+                key={disease.className}
+                className="rounded-item border border-status-danger-line bg-white/70 p-3 space-y-2"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-base font-bold text-ink">{disease.displayName}</span>
+                  <span className="rounded-pill bg-status-danger-soft px-2.5 py-0.5 text-xs font-semibold text-status-danger-ink">
+                    {disease.count} titik
+                  </span>
+                </div>
+                <ConfidenceMeter score={disease.confidencePercent / 100} />
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : null}
-
-      <ConfidenceMeter score={score} />
+      ) : (
+        <ConfidenceMeter score={score} />
+      )}
 
       {result.outcome === 'uncertain' ? (
         <>

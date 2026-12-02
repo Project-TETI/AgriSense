@@ -162,10 +162,9 @@ export function mockLocationMap(): LocationMapPointDto[] {
         latitude: location.latitude,
         longitude: location.longitude,
         status: seed.status,
-        predicted_class: seed.predictedClass,
-        confidence: seed.confidence,
         created_at: seed.createdAt,
-        condition: conditionFromInspection(seed.status, seed.predictedClass),
+        condition: conditionFromInspection(seed.status, seed.diseaseName !== null),
+        detected_classes: seed.diseaseName !== null ? [seed.predictedClass] : [],
       },
     ];
   });
@@ -173,25 +172,44 @@ export function mockLocationMap(): LocationMapPointDto[] {
 
 function toInspectionDto(seed: MockInspectionSeed): LocationInspectionDto {
   const location = mockListLocations().find((item) => item.id === seed.locationId);
+  const condition = conditionFromInspection(seed.status, seed.diseaseName !== null) ?? 'uncertain';
   return {
     inspection_id: seed.inspectionId,
     plant: location?.plant ?? 'tomato',
     plant_display_name: location?.plant_display_name ?? 'Tomat',
-    predicted_class: seed.predictedClass,
-    confidence_score: seed.confidence,
     status: seed.status,
-    disease_info:
+    condition,
+    detected_diseases:
       seed.diseaseName === null
-        ? null
-        : {
-            class_name: seed.predictedClass,
-            display_name: seed.diseaseName,
-            cause: 'Jamur yang menyebar saat daun lembap.',
-            description: 'Bercak melebar dari ujung daun lalu mengering.',
-            symptoms: 'Bercak cokelat dengan tepi kuning.',
-            recommendation: 'Buang daun sakit, kurangi kelembapan, lalu semprot fungisida.',
-          },
-    catalog_available: seed.diseaseName !== null,
+        ? []
+        : [
+            {
+              class_name: seed.predictedClass,
+              display_name: seed.diseaseName,
+              count: 1,
+              max_confidence: seed.confidence,
+              catalog_available: true,
+              disease_info: {
+                class_name: seed.predictedClass,
+                display_name: seed.diseaseName,
+                cause: 'Jamur yang menyebar saat daun lembap.',
+                description: 'Bercak melebar dari ujung daun lalu mengering.',
+                symptoms: 'Bercak cokelat dengan tepi kuning.',
+                recommendation: 'Buang daun sakit, kurangi kelembapan, lalu semprot fungisida.',
+              },
+            },
+          ],
+    detections:
+      seed.status === 'UNCERTAIN'
+        ? []
+        : [
+            {
+              class_name: seed.predictedClass,
+              display_name: seed.diseaseName ?? 'Sehat',
+              confidence: seed.confidence,
+              bbox: [40, 50, 240, 260],
+            },
+          ],
     image_url: '/images/hawar-daun.jpg',
     location_id: seed.locationId,
     latitude: location?.latitude ?? null,

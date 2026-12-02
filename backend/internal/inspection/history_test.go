@@ -142,31 +142,33 @@ func TestInspectionHistorySummaryAndDelete(t *testing.T) {
 	h := NewHandler(db, nil, storage, service.NewDiseaseService(repository.NewDiseaseRepository(db)), secret)
 	h.now = func() time.Time { return fixedNow }
 
-	sickClass := "early_blight"
-	healthyClass := "healthy"
-	unknownClass := "unknown"
 	conf := 0.91
 
 	records := []domain.Inspection{
 		{
-			UserID: user.ID, PlantID: plant.ID, DiseaseID: &disease.ID,
-			ImageURL: imgKey, PredictedClass: &sickClass, ConfidenceScore: &conf,
-			Status: "SUCCESS", CreatedAt: fixedNow.Add(-2 * time.Hour),
+			UserID: user.ID, PlantID: plant.ID,
+			ImageURL: imgKey, Status: "SUCCESS", CreatedAt: fixedNow.Add(-2 * time.Hour),
+			Detections: []domain.InspectionDetection{
+				{DiseaseID: &disease.ID, ClassName: "early_blight", Confidence: conf, BBoxX1: 10, BBoxY1: 20, BBoxX2: 110, BBoxY2: 120},
+			},
 		},
 		{
 			UserID: user.ID, PlantID: plant.ID,
-			ImageURL: uuid.NewString() + ".png", PredictedClass: &healthyClass, ConfidenceScore: &conf,
-			Status: "SUCCESS", CreatedAt: fixedNow.AddDate(0, 0, -2),
+			ImageURL: uuid.NewString() + ".png", Status: "SUCCESS", CreatedAt: fixedNow.AddDate(0, 0, -2),
+			Detections: []domain.InspectionDetection{
+				{ClassName: "healthy", Confidence: conf, BBoxX1: 5, BBoxY1: 5, BBoxX2: 100, BBoxY2: 100},
+			},
 		},
 		{
 			UserID: user.ID, PlantID: plant.ID,
-			ImageURL: uuid.NewString() + ".png", PredictedClass: &unknownClass, ConfidenceScore: &conf,
-			Status: "UNCERTAIN", CreatedAt: fixedNow.AddDate(0, 0, -10),
+			ImageURL: uuid.NewString() + ".png", Status: "UNCERTAIN", CreatedAt: fixedNow.AddDate(0, 0, -10),
 		},
 		{
 			UserID: other.ID, PlantID: plant.ID,
-			ImageURL: uuid.NewString() + ".png", PredictedClass: &healthyClass, ConfidenceScore: &conf,
-			Status: "SUCCESS", CreatedAt: fixedNow,
+			ImageURL: uuid.NewString() + ".png", Status: "SUCCESS", CreatedAt: fixedNow,
+			Detections: []domain.InspectionDetection{
+				{ClassName: "healthy", Confidence: conf, BBoxX1: 5, BBoxY1: 5, BBoxX2: 100, BBoxY2: 100},
+			},
 		},
 	}
 	for i := range records {
@@ -211,7 +213,7 @@ func TestInspectionHistorySummaryAndDelete(t *testing.T) {
 	if listResp.Total != 3 || len(listResp.Inspections) != 2 || listResp.Inspections[0].InspectionID != records[0].ID {
 		t.Fatalf("unexpected list response: %+v", listResp)
 	}
-	if listResp.Inspections[0].PlantDisplayName != "Tomat" || listResp.Inspections[0].DiseaseInfo == nil {
+	if listResp.Inspections[0].PlantDisplayName != "Tomat" || len(listResp.Inspections[0].DetectedDiseases) != 1 || listResp.Inspections[0].DetectedDiseases[0].DiseaseInfo == nil {
 		t.Fatalf("missing preloaded relations: %+v", listResp.Inspections[0])
 	}
 

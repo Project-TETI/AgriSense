@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Project-TETI/AgriSense/backend/internal/domain"
 	"github.com/Project-TETI/AgriSense/backend/internal/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -17,24 +18,19 @@ type LocationMapPointDTO struct {
 	Latitude           float64   `json:"latitude"`
 	Longitude          float64   `json:"longitude"`
 	Status             string    `json:"status"`
-	PredictedClass     *string   `json:"predicted_class"`
-	Confidence         *float64  `json:"confidence"`
 	CreatedAt          time.Time `json:"created_at"`
 	Condition          *string   `json:"condition"`
+	DetectedClasses    []string  `json:"detected_classes"`
 }
 
-func deriveLocationCondition(status string, predictedClass *string) *string {
-	if predictedClass == nil || !codePattern.MatchString(*predictedClass) {
-		return nil
-	}
-
+func deriveLocationCondition(status string, hasDisease bool) *string {
 	var condition string
 	switch {
-	case status == "SUCCESS" && *predictedClass == "healthy":
+	case status == "SUCCESS" && !hasDisease:
 		condition = "healthy"
-	case status == "SUCCESS" && *predictedClass != "unknown":
+	case status == "SUCCESS" && hasDisease:
 		condition = "sick"
-	case status == "UNCERTAIN" && *predictedClass == "unknown":
+	case status == "UNCERTAIN":
 		condition = "uncertain"
 	default:
 		return nil
@@ -80,9 +76,11 @@ WITH ranked_inspections AS (
 		locations.latitude AS latitude,
 		locations.longitude AS longitude,
 		inspections.status AS status,
-		inspections.predicted_class AS predicted_class,
-		inspections.confidence_score AS confidence,
 		inspections.created_at AS created_at,
+		EXISTS (
+			SELECT 1 FROM inspection_detections d
+			WHERE d.inspection_id = inspections.id AND d.class_name <> 'healthy'
+		) AS has_disease,
 		ROW_NUMBER() OVER (
 			PARTITION BY locations.id
 			ORDER BY inspections.created_at DESC, inspections.id DESC
@@ -94,7 +92,7 @@ WITH ranked_inspections AS (
 	WHERE locations.user_id = ?
 )
 SELECT id, latest_inspection_id, name, plant, latitude, longitude,
-	status, predicted_class, confidence, created_at
+	status, created_at, has_disease
 FROM ranked_inspections
 WHERE latest_rank = 1`
 	args := []interface{}{userID}
@@ -110,16 +108,68 @@ WHERE latest_rank = 1`
 	query += " ORDER BY name ASC, id ASC LIMIT ?"
 	args = append(args, limit)
 
-	points := make([]LocationMapPointDTO, 0)
-	if err := h.db.WithContext(c.Request.Context()).Raw(query, args...).Scan(&points).Error; err != nil {
+	type rawPoint struct {
+		ID                 uuid.UUID
+		LatestInspectionID uuid.UUID
+		Name               string
+		Plant              string
+		Latitude           float64
+		Longitude          float64
+		Status             string
+		CreatedAt          time.Time
+		HasDisease         bool
+	}
+	rawPoints := make([]rawPoint, 0)
+	if err := h.db.WithContext(c.Request.Context()).Raw(query, args...).Scan(&rawPoints).Error; err != nil {
 		fail(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Data peta lokasi tidak dapat diambil")
 		return
 	}
-	if points == nil {
-		points = make([]LocationMapPointDTO, 0)
+
+	inspectionIDs := make([]uuid.UUID, 0, len(rawPoints))
+	for _, rp := range rawPoints {
+		if rp.HasDisease {
+			inspectionIDs = append(inspectionIDs, rp.LatestInspectionID)
+		}
 	}
-	for i := range points {
-		points[i].Condition = deriveLocationCondition(points[i].Status, points[i].PredictedClass)
+
+	classesByInspection := make(map[uuid.UUID][]string)
+	if len(inspectionIDs) > 0 {
+		var detRows []domain.InspectionDetection
+		if err := h.db.WithContext(c.Request.Context()).
+			Where("inspection_id IN ? AND class_name <> ?", inspectionIDs, "healthy").
+			Order("confidence DESC, class_name ASC").
+			Find(&detRows).Error; err == nil {
+			seen := make(map[uuid.UUID]map[string]bool)
+			for _, d := range detRows {
+				if seen[d.InspectionID] == nil {
+					seen[d.InspectionID] = make(map[string]bool)
+				}
+				if !seen[d.InspectionID][d.ClassName] {
+					seen[d.InspectionID][d.ClassName] = true
+					classesByInspection[d.InspectionID] = append(classesByInspection[d.InspectionID], d.ClassName)
+				}
+			}
+		}
+	}
+
+	points := make([]LocationMapPointDTO, 0, len(rawPoints))
+	for _, rp := range rawPoints {
+		classes := classesByInspection[rp.LatestInspectionID]
+		if classes == nil {
+			classes = []string{}
+		}
+		points = append(points, LocationMapPointDTO{
+			ID:                 rp.ID,
+			LatestInspectionID: rp.LatestInspectionID,
+			Name:               rp.Name,
+			Plant:              rp.Plant,
+			Latitude:           rp.Latitude,
+			Longitude:          rp.Longitude,
+			Status:             rp.Status,
+			CreatedAt:          rp.CreatedAt,
+			Condition:          deriveLocationCondition(rp.Status, rp.HasDisease),
+			DetectedClasses:    classes,
+		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{"points": points})

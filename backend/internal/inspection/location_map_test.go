@@ -16,28 +16,20 @@ import (
 )
 
 func TestDeriveLocationCondition(t *testing.T) {
-	healthy := "healthy"
-	disease := "early_blight"
-	unknown := "unknown"
-	invalid := "Early-Blight"
-
 	for _, tc := range []struct {
-		name           string
-		status         string
-		predictedClass *string
-		want           string
+		name       string
+		status     string
+		hasDisease bool
+		want       string
 	}{
-		{name: "healthy", status: "SUCCESS", predictedClass: &healthy, want: "healthy"},
-		{name: "disease", status: "SUCCESS", predictedClass: &disease, want: "sick"},
-		{name: "uncertain", status: "UNCERTAIN", predictedClass: &unknown, want: "uncertain"},
-		{name: "null class", status: "SUCCESS"},
-		{name: "success unknown", status: "SUCCESS", predictedClass: &unknown},
-		{name: "uncertain disease class", status: "UNCERTAIN", predictedClass: &disease},
-		{name: "invalid status", status: "FAILED", predictedClass: &disease},
-		{name: "invalid class", status: "SUCCESS", predictedClass: &invalid},
+		{name: "healthy", status: "SUCCESS", hasDisease: false, want: "healthy"},
+		{name: "disease", status: "SUCCESS", hasDisease: true, want: "sick"},
+		{name: "uncertain", status: "UNCERTAIN", hasDisease: false, want: "uncertain"},
+		{name: "uncertain ignores hasDisease", status: "UNCERTAIN", hasDisease: true, want: "uncertain"},
+		{name: "invalid status", status: "FAILED", hasDisease: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := deriveLocationCondition(tc.status, tc.predictedClass)
+			got := deriveLocationCondition(tc.status, tc.hasDisease)
 			if tc.want == "" {
 				if got != nil {
 					t.Fatalf("condition: got %q want null", *got)
@@ -173,17 +165,26 @@ func TestLocationMapLatestPerLocation(t *testing.T) {
 	if point := pointsByLocation[locations[2].ID]; point.Condition == nil || *point.Condition != "uncertain" {
 		t.Fatalf("uncertain condition: %+v", point)
 	}
-	for _, location := range []domain.Location{locations[5], locations[6], locations[7], locations[8]} {
-		point, exists := pointsByLocation[location.ID]
+	if point := pointsByLocation[locations[5].ID]; point.Condition == nil || *point.Condition != "healthy" {
+		t.Fatalf("empty-detection success condition: %+v", point)
+	}
+	if point := pointsByLocation[locations[6].ID]; point.Condition == nil || *point.Condition != "sick" {
+		t.Fatalf("non-healthy detection condition: %+v", point)
+	}
+	if point := pointsByLocation[locations[7].ID]; point.Condition == nil || *point.Condition != "uncertain" {
+		t.Fatalf("uncertain condition: %+v", point)
+	}
+	{
+		point, exists := pointsByLocation[locations[8].ID]
 		if !exists {
-			t.Fatalf("latest inspection marker missing for location %s", location.ID)
+			t.Fatalf("latest inspection marker missing for location %s", locations[8].ID)
 		}
 		if point.Condition != nil {
-			t.Fatalf("invalid latest status/class was classified at %s: %+v", location.ID, point)
+			t.Fatalf("invalid latest status was classified at %s: %+v", locations[8].ID, point)
 		}
-		rawPoint, exists := rawPointsByLocation[location.ID]
+		rawPoint, exists := rawPointsByLocation[locations[8].ID]
 		if !exists {
-			t.Fatalf("raw response marker missing for location %s", location.ID)
+			t.Fatalf("raw response marker missing for location %s", locations[8].ID)
 		}
 		var conditionField struct {
 			Condition json.RawMessage `json:"condition"`
@@ -192,7 +193,7 @@ func TestLocationMapLatestPerLocation(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(conditionField.Condition) == 0 || string(conditionField.Condition) != "null" {
-			t.Fatalf("condition for location %s: got %s, want JSON null", location.ID, conditionField.Condition)
+			t.Fatalf("condition for location %s: got %s, want JSON null", locations[8].ID, conditionField.Condition)
 		}
 	}
 }
@@ -293,14 +294,26 @@ func TestLocationInspectionHistoryOwnershipAndPagination(t *testing.T) {
 func newLocationMapInspection(userID, plantID uuid.UUID, location domain.Location, status string, predictedClass *string, createdAt time.Time) domain.Inspection {
 	confidence := 0.91
 	locationID := location.ID
+	var detections []domain.InspectionDetection
+	if status != "UNCERTAIN" && predictedClass != nil {
+		detections = []domain.InspectionDetection{
+			{
+				ClassName:  *predictedClass,
+				Confidence: confidence,
+				BBoxX1:     1,
+				BBoxY1:     2,
+				BBoxX2:     30,
+				BBoxY2:     40,
+			},
+		}
+	}
 	return domain.Inspection{
-		UserID:          userID,
-		PlantID:         plantID,
-		LocationID:      &locationID,
-		ImageURL:        uuid.NewString() + ".png",
-		PredictedClass:  predictedClass,
-		ConfidenceScore: &confidence,
-		Status:          status,
-		CreatedAt:       createdAt,
+		UserID:     userID,
+		PlantID:    plantID,
+		LocationID: &locationID,
+		ImageURL:   uuid.NewString() + ".png",
+		Status:     status,
+		CreatedAt:  createdAt,
+		Detections: detections,
 	}
 }
