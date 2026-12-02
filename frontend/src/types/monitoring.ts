@@ -1,5 +1,30 @@
 export type MonitoringCondition = 'healthy' | 'sick' | 'uncertain';
 
+export interface PlantDto {
+  id: string;
+  name: string;
+  display_name: string;
+  description?: string;
+  created_at: string;
+}
+
+export interface MonitoringLocationDto {
+  id: string;
+  name: string;
+  plant: string;
+  plant_display_name: string;
+  latitude: number;
+  longitude: number;
+  created_at: string;
+}
+
+export interface CreateLocationRequestDto {
+  name: string;
+  plant: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface LocationMapPointDto {
   id: string;
   latest_inspection_id: string;

@@ -1,9 +1,12 @@
 import { fetchWithAuth } from '@/services/auth';
 import type {
+  CreateLocationRequestDto,
   LocationInspectionDto,
   LocationInspectionPageDto,
   LocationMapPointDto,
+  MonitoringLocationDto,
   MonitoringCondition,
+  PlantDto,
 } from '@/types/monitoring';
 
 const MAP_LIMIT = 500;
@@ -22,6 +25,34 @@ function isNullableFiniteNumber(value: unknown): value is number | null {
 
 function isCondition(value: unknown): value is MonitoringCondition | null {
   return value === null || value === 'healthy' || value === 'sick' || value === 'uncertain';
+}
+
+function isPlant(value: unknown): value is PlantDto {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.display_name === 'string' &&
+    (!('description' in value) || typeof value.description === 'string') &&
+    typeof value.created_at === 'string' &&
+    !Number.isNaN(Date.parse(value.created_at))
+  );
+}
+
+function isMonitoringLocation(value: unknown): value is MonitoringLocationDto {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.plant === 'string' &&
+    typeof value.plant_display_name === 'string' &&
+    typeof value.latitude === 'number' &&
+    Number.isFinite(value.latitude) &&
+    typeof value.longitude === 'number' &&
+    Number.isFinite(value.longitude) &&
+    typeof value.created_at === 'string' &&
+    !Number.isNaN(Date.parse(value.created_at))
+  );
 }
 
 function isLocationMapPoint(value: unknown): value is LocationMapPointDto {
@@ -98,9 +129,12 @@ function apiErrorMessage(payload: unknown): string | null {
   return typeof payload.error.message === 'string' ? payload.error.message : null;
 }
 
-async function getJson(path: string, signal: AbortSignal): Promise<unknown> {
+async function getJson(path: string, signal: AbortSignal, init: RequestInit = {}): Promise<unknown> {
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
   const response = await fetchWithAuth(path, {
-    headers: { Accept: 'application/json' },
+    ...init,
+    headers,
     signal,
   });
 
@@ -114,6 +148,37 @@ async function getJson(path: string, signal: AbortSignal): Promise<unknown> {
     throw new Error(apiErrorMessage(payload) ?? `Permintaan gagal (${response.status}).`);
   }
   return payload;
+}
+
+export async function getPlants(signal: AbortSignal): Promise<PlantDto[]> {
+  const payload = await getJson('/api/v1/plants', signal);
+  if (!isRecord(payload) || !Array.isArray(payload.plants) || !payload.plants.every(isPlant)) {
+    throw new Error('Data tanaman dari server tidak sesuai.');
+  }
+  return payload.plants;
+}
+
+export async function listLocations(signal: AbortSignal): Promise<MonitoringLocationDto[]> {
+  const payload = await getJson('/api/v1/locations', signal);
+  if (!isRecord(payload) || !Array.isArray(payload.locations) || !payload.locations.every(isMonitoringLocation)) {
+    throw new Error('Data lokasi dari server tidak sesuai.');
+  }
+  return payload.locations;
+}
+
+export async function createLocation(
+  request: CreateLocationRequestDto,
+  signal: AbortSignal,
+): Promise<MonitoringLocationDto> {
+  const payload = await getJson('/api/v1/locations', signal, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  if (!isRecord(payload) || !isMonitoringLocation(payload.location)) {
+    throw new Error('Data lokasi dari server tidak sesuai.');
+  }
+  return payload.location;
 }
 
 export async function getLocationMap(signal: AbortSignal): Promise<LocationMapPointDto[]> {

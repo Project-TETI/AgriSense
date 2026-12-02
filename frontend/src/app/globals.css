@@ -409,6 +409,16 @@
 .monitoring-legend-dot--healthy { background: rgb(var(--status-healthy)); }
 .monitoring-legend-dot--sick { background: rgb(var(--status-danger)); }
 .monitoring-legend-dot--uncertain { background: rgb(var(--status-caution)); }
+.monitoring-legend-dot--unknown { background: rgb(var(--ink-muted)); }
+.location-pick-marker {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+  border-radius: 9999px;
+  background: rgb(var(--brand-700));
+  box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 0.35);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .monitoring-map-marker { transition: none; }

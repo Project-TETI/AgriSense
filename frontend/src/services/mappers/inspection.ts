@@ -135,6 +135,9 @@ export function toInspectionResult(dto: InspectionResponseDto): InspectionResult
 
 /** Peta status HTTP + kode backend ke jenis galat yang dikenali tampilan. */
 export function toInspectionError(status: number, code?: string): InspectionError {
+  if (code === 'INVALID_LOCATION') return new InspectionError('invalid_location');
+  if (code === 'LOCATION_NOT_FOUND') return new InspectionError('location_not_found');
+  if (code === 'LOCATION_PLANT_MISMATCH') return new InspectionError('location_plant_mismatch');
   if (code === 'BLURRY_IMAGE') return new InspectionError('blurry');
   if (code === 'NOT_LEAF') return new InspectionError('not_leaf');
   if (status === 401) return new InspectionError('unauthorized');

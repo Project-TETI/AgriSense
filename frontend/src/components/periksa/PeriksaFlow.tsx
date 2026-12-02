@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { upload } from '@/config/upload';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { DEFAULT_PLANT_CODE, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { submitInspection } from '@/services/inspection';
@@ -10,6 +10,7 @@ import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { StepIndicator, type StepNumber } from '@/components/periksa/StepIndicator';
 import { UploadDropzone } from '@/components/periksa/UploadDropzone';
 import { PhotoPreview } from '@/components/periksa/PhotoPreview';
+import { InspectionLocationPicker } from '@/components/periksa/InspectionLocationPicker';
 import { PhotoTips } from '@/components/periksa/PhotoTips';
 import { CheckingState } from '@/components/periksa/CheckingState';
 import { ResultView } from '@/components/periksa/ResultView';
@@ -26,6 +27,9 @@ export function PeriksaFlow() {
   const [result, setResult] = useState<InspectionResult | null>(null);
   const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const [locationRefreshKey, setLocationRefreshKey] = useState(0);
+  const [locationSelectionError, setLocationSelectionError] = useState<string | null>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -57,8 +61,14 @@ export function PeriksaFlow() {
     setFailure(null);
     setResult(null);
     setStage('pick');
+    setSelectedLocationId(null);
+    setLocationSelectionError(null);
     clear();
   }
+
+  const selectLocation = useCallback((locationId: string | null) => {
+    setSelectedLocationId(locationId);
+  }, []);
 
   async function submit(target: File) {
     if (submitInFlightRef.current) return;
@@ -69,7 +79,7 @@ export function PeriksaFlow() {
     setFailure(null);
     setStage('checking');
     try {
-      const submitted = await submitInspection(target, controller.signal);
+      const submitted = await submitInspection(target, controller.signal, selectedLocationId);
       if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
@@ -84,6 +94,23 @@ export function PeriksaFlow() {
         return;
       }
       const kind = cause instanceof InspectionError ? cause.kind : 'service';
+      if (
+        kind === 'invalid_location' ||
+        kind === 'location_not_found' ||
+        kind === 'location_plant_mismatch'
+      ) {
+        setSelectedLocationId(null);
+        setLocationRefreshKey((value) => value + 1);
+        setLocationSelectionError(
+          kind === 'invalid_location'
+            ? copy.periksa.locationErrors.invalid
+            : kind === 'location_not_found'
+              ? copy.periksa.locationErrors.notFound
+              : copy.periksa.locationErrors.plantMismatch,
+        );
+        setStage('pick');
+        return;
+      }
       if (INLINE_KINDS.includes(kind)) {
         clear();
         setStage('pick');
@@ -154,6 +181,16 @@ export function PeriksaFlow() {
                 previewUrl={previewUrl}
                 fileName={file.name}
                 fileSize={file.size}
+                locationPicker={
+                  <InspectionLocationPicker
+                    plantCode={DEFAULT_PLANT_CODE}
+                    selectedLocationId={selectedLocationId}
+                    refreshKey={locationRefreshKey}
+                    selectionError={locationSelectionError}
+                    onSelect={selectLocation}
+                    onClearSelectionError={() => setLocationSelectionError(null)}
+                  />
+                }
                 onContinue={() => void submit(file)}
                 onChange={clear}
               />

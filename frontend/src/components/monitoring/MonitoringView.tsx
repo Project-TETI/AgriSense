@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPinned } from 'lucide-react';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import {
@@ -11,6 +11,7 @@ import {
   type LocationPanelMode,
 } from '@/components/monitoring/LocationPanel';
 import { MonitoringSummary } from '@/components/monitoring/MonitoringSummary';
+import { CreateLocationDialog } from '@/components/monitoring/CreateLocationDialog';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
 import { getLocationInspectionPage, getLocationMap } from '@/services/location-monitoring';
@@ -96,6 +97,9 @@ export function MonitoringView() {
   const [historyOffset, setHistoryOffset] = useState(0);
   const [historyRetry, setHistoryRetry] = useState(0);
   const [historyState, setHistoryState] = useState<LocationPanelHistoryState>({ status: 'idle' });
+  const [createLocationOpen, setCreateLocationOpen] = useState(false);
+  const [locationCreated, setLocationCreated] = useState(false);
+  const createLocationTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -178,10 +182,33 @@ export function MonitoringView() {
   return (
     <main id="konten-utama" className="w-full max-w-shell space-y-5 overflow-x-hidden pb-8 pt-4 md:pb-6 lg:pt-5">
       <OfflineBanner />
-      <header className="space-y-2">
-        <h1 className="text-xl font-bold text-ink sm:text-2xl">{copy.monitoring.title}</h1>
-        <p className="max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">{copy.monitoring.subtitle}</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">{copy.monitoring.title}</h1>
+          <p className="max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">{copy.monitoring.subtitle}</p>
+        </div>
+        <button
+          ref={createLocationTriggerRef}
+          type="button"
+          onClick={() => {
+            setLocationCreated(false);
+            setCreateLocationOpen(true);
+          }}
+          className="btn-primary min-h-touch w-full shrink-0 px-4 text-sm sm:w-auto"
+        >
+          <MapPinned className="h-5 w-5" aria-hidden="true" />
+          {copy.monitoring.createLocation}
+        </button>
       </header>
+
+      {locationCreated ? (
+        <p className="rounded-item border border-status-healthy-line bg-status-healthy-soft px-4 py-3 text-sm text-status-healthy-ink" role="status">
+          {copy.monitoring.locationCreatedHint}{' '}
+          <Link href={routes.periksa} className="font-bold underline underline-offset-2">
+            {copy.actions.primary}
+          </Link>
+        </p>
+      ) : null}
 
       {points !== null ? <MonitoringSummary points={points} /> : <SummarySkeleton />}
 
@@ -230,6 +257,15 @@ export function MonitoringView() {
           </div>
         </div>
       ) : null}
+      <CreateLocationDialog
+        open={createLocationOpen}
+        returnFocusRef={createLocationTriggerRef}
+        onClose={() => setCreateLocationOpen(false)}
+        onCreated={() => {
+          setLocationCreated(true);
+          setMapRetry((value) => value + 1);
+        }}
+      />
     </main>
   );
 }

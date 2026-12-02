@@ -45,12 +45,17 @@ async function submitMock(signal: AbortSignal): Promise<InspectionResult> {
 }
 
 /** Satu kali kirim; tidak ada percobaan ulang otomatis karena request belum idempoten. */
-export async function submitInspection(file: File, signal: AbortSignal): Promise<InspectionResult> {
-  if (USE_MOCK) return submitMock(signal);
+export async function submitInspection(
+  file: File,
+  signal: AbortSignal,
+  locationId?: string | null,
+): Promise<InspectionResult> {
+  if (USE_MOCK && !locationId) return submitMock(signal);
 
   const body = new FormData();
   body.append('plant', DEFAULT_PLANT_CODE);
   body.append('file', file);
+  if (locationId) body.append('location_id', locationId);
 
   const request = new AbortController();
   const timer = setTimeout(() => request.abort(), CLIENT_TIMEOUT_MS);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { MapPinned, Minus, Plus } from 'lucide-react';
 import L from 'leaflet';
+import { MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM } from '@/config/map';
 import { copy } from '@/lib/copy/id';
 import type { LocationMapPointDto, MonitoringCondition } from '@/types/monitoring';
 
@@ -12,7 +13,6 @@ interface LeafletMapProps {
   onSelect: (point: LocationMapPointDto) => void;
 }
 
-const DEFAULT_CENTER: L.LatLngExpression = [-2, 118];
 const LEGEND_ITEMS = [
   { tone: 'healthy', label: copy.monitoring.healthy },
   { tone: 'sick', label: copy.monitoring.sick },
@@ -47,7 +47,7 @@ export function LeafletMap({ points, selectedId, onSelect }: LeafletMapProps) {
     const map = L.map(container, {
       zoomControl: false,
       attributionControl: true,
-    }).setView(DEFAULT_CENTER, 4.5);
+    }).setView(MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM);
     const markers = L.layerGroup().addTo(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
