@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
@@ -10,13 +9,9 @@ import { InspectionRow } from '@/components/dashboard/InspectionRow';
 import { EmptyState } from '@/components/dashboard/EmptyState';
 import { ErrorState } from '@/components/dashboard/ErrorState';
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
-import { getRecentInspections } from '@/services/dashboard-client';
-import type { DashboardInspection } from '@/types/inspection';
+import { RECENT_INSPECTION_LIMIT, useRecentInspections } from '@/hooks/useDashboardData';
 
-const RECENT_LIMIT = 3;
-const SKELETON_ROWS = [0, 1, 2];
-
-type LoadState = 'loading' | 'ready' | 'unauthorized' | 'error';
+const SKELETON_ROWS = Array.from({ length: RECENT_INSPECTION_LIMIT }, (_, row) => row);
 
 function RecentInspectionsSkeleton() {
   return (
@@ -42,31 +37,8 @@ function RecentInspectionsSkeleton() {
 }
 
 export function RecentInspections() {
-  const [inspections, setInspections] = useState<DashboardInspection[]>([]);
-  const [state, setState] = useState<LoadState>('loading');
-  const [retryKey, setRetryKey] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    setState('loading');
-
-    getRecentInspections(RECENT_LIMIT, controller.signal)
-      .then((data) => {
-        if (!active) return;
-        setInspections(data);
-        setState('ready');
-      })
-      .catch((error: unknown) => {
-        if (!active || controller.signal.aborted) return;
-        setState(error instanceof Error && error.message === 'UNAUTHORIZED' ? 'unauthorized' : 'error');
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [retryKey]);
+  const { state, data, retry } = useRecentInspections();
+  const inspections = data ?? [];
 
   return (
     <Panel
@@ -88,7 +60,7 @@ export function RecentInspections() {
           }}
         />
       ) : state === 'error' ? (
-        <ErrorState onRetry={() => setRetryKey((key) => key + 1)} />
+        <ErrorState onRetry={retry} />
       ) : inspections.length === 0 ? (
         <EmptyState />
       ) : (

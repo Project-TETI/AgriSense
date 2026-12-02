@@ -89,6 +89,7 @@ export const copy = {
     heading: 'Aktivitas 7 hari terakhir',
     unit: 'pemeriksaan',
     today: 'Hari ini',
+    emptyWeek: 'Belum ada pemeriksaan minggu ini',
     days: { mon: 'Sen', tue: 'Sel', wed: 'Rab', thu: 'Kam', fri: 'Jum', sat: 'Sab', sun: 'Min' },
   },
   history: {

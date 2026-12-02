@@ -1,23 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { UserRound } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
 import { dayKeyOf, formatNumber } from '@/lib/format';
-import { isMockMode } from '@/lib/mock-mode';
-import { mockWeeklyActivity } from '@/mocks/dashboard';
-import { getDashboardSummary } from '@/services/dashboard-client';
+import { barHeightPercent, chartPoints, isWeekEmpty, maxCount } from '@/lib/dashboard';
+import { useDashboardSummary } from '@/hooks/useDashboardData';
 import { ErrorState } from '@/components/dashboard/ErrorState';
 import { Panel } from '@/components/ui/Panel';
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
 import type { WeeklyActivityPoint } from '@/types/inspection';
-
-type LoadState = 'loading' | 'ready' | 'unauthorized' | 'error';
-
-interface WeeklyChartProps {
-  points?: WeeklyActivityPoint[];
-}
 
 function WeeklyChartSkeleton() {
   return (
@@ -33,7 +26,7 @@ function WeeklyChartSkeleton() {
 }
 
 function ChartBars({ points }: { points: WeeklyActivityPoint[] }) {
-  const max = Math.max(...points.map((point) => point.count), 1);
+  const max = maxCount(points);
   const todayKey = dayKeyOf(new Date());
 
   return (
@@ -62,7 +55,7 @@ function ChartBars({ points }: { points: WeeklyActivityPoint[] }) {
                     ? 'bg-gradient-to-t from-brand-800 to-brand-600'
                     : 'bg-brand-300 group-hover:bg-brand-500 focus-visible:bg-brand-500'
                 }`}
-                style={{ height: `${Math.round((point.count / max) * 100)}%` }}
+                style={{ height: `${barHeightPercent(point.count, max)}%` }}
               />
             </div>
             <span
@@ -80,38 +73,9 @@ function ChartBars({ points }: { points: WeeklyActivityPoint[] }) {
   );
 }
 
-export function WeeklyChart({ points: initialPoints }: WeeklyChartProps) {
-  const [points, setPoints] = useState<WeeklyActivityPoint[]>(
-    initialPoints ?? (isMockMode(false) ? mockWeeklyActivity : []),
-  );
-  const [state, setState] = useState<LoadState>(
-    initialPoints || isMockMode(false) ? 'ready' : 'loading',
-  );
-  const [retryKey, setRetryKey] = useState(0);
-
-  useEffect(() => {
-    if (initialPoints || isMockMode(false)) return;
-
-    const controller = new AbortController();
-    let active = true;
-    setState('loading');
-
-    getDashboardSummary(controller.signal)
-      .then((data) => {
-        if (!active) return;
-        setPoints(data.weeklyActivity);
-        setState('ready');
-      })
-      .catch((error: unknown) => {
-        if (!active || controller.signal.aborted) return;
-        setState(error instanceof Error && error.message === 'UNAUTHORIZED' ? 'unauthorized' : 'error');
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [initialPoints, retryKey]);
+export function WeeklyChart() {
+  const { state, data, retry } = useDashboardSummary();
+  const points = useMemo(() => chartPoints(data?.weeklyActivity ?? [], new Date()), [data]);
 
   return (
     <Panel title={copy.chart.heading} titleId="weekly-chart-title" className="flex flex-col">
@@ -129,9 +93,14 @@ export function WeeklyChart({ points: initialPoints }: WeeklyChartProps) {
           }}
         />
       ) : state === 'error' ? (
-        <ErrorState onRetry={() => setRetryKey((key) => key + 1)} />
+        <ErrorState onRetry={retry} />
       ) : (
-        <ChartBars points={points} />
+        <>
+          <ChartBars points={points} />
+          {isWeekEmpty(points) ? (
+            <p className="pt-3 text-center text-sm text-ink-muted">{copy.chart.emptyWeek}</p>
+          ) : null}
+        </>
       )}
     </Panel>
   );

@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Search, ShieldCheck, AlertTriangle, UserRound, type LucideIcon } from 'lucide-react';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
 import { formatNumber, formatPercent } from '@/lib/format';
-import { getDashboardSummary } from '@/services/dashboard-client';
+import { healthyRatio } from '@/lib/dashboard';
+import { useDashboardSummary } from '@/hooks/useDashboardData';
 import { ErrorState } from '@/components/dashboard/ErrorState';
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
 import type { DashboardSummary } from '@/types/inspection';
@@ -27,8 +27,6 @@ const FIGURE_LABELS: SummaryFigure[] = [
   { id: 'needs', label: copy.stats.needsAction, icon: AlertTriangle, iconClass: 'text-status-danger' },
 ];
 
-type LoadState = 'loading' | 'ready' | 'unauthorized' | 'error';
-
 function figuresFrom(summary: DashboardSummary): SummaryFigureValue[] {
   return [
     { ...FIGURE_LABELS[0], value: summary.totalInspections },
@@ -42,9 +40,8 @@ interface SummaryContentProps {
 }
 
 function SummaryContent({ summary }: SummaryContentProps) {
-  const known = summary.healthyCount + summary.needsActionCount;
-  const healthyRatio = known > 0 ? summary.healthyCount / known : 0;
-  const healthyPercent = Math.round(healthyRatio * 100);
+  const ratio = healthyRatio(summary);
+  const healthyPercent = Math.round(ratio * 100);
 
   return (
     <>
@@ -82,7 +79,7 @@ function SummaryContent({ summary }: SummaryContentProps) {
           ) : null}
         </div>
         <p className="mt-2 text-sm text-ink-muted">
-          {fillCopy(copy.stats.healthyShare, { percent: formatPercent(healthyRatio) })}
+          {fillCopy(copy.stats.healthyShare, { percent: formatPercent(ratio) })}
         </p>
       </div>
     </>
@@ -113,31 +110,7 @@ function SummarySkeleton() {
 }
 
 export function SummaryPanel() {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [state, setState] = useState<LoadState>('loading');
-  const [retryKey, setRetryKey] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    setState('loading');
-
-    getDashboardSummary(controller.signal)
-      .then((data) => {
-        if (!active) return;
-        setSummary(data);
-        setState('ready');
-      })
-      .catch((error: unknown) => {
-        if (!active || controller.signal.aborted) return;
-        setState(error instanceof Error && error.message === 'UNAUTHORIZED' ? 'unauthorized' : 'error');
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [retryKey]);
+  const { state, data, retry } = useDashboardSummary();
 
   return (
     <section
@@ -161,9 +134,9 @@ export function SummaryPanel() {
           }}
         />
       ) : state === 'error' ? (
-        <ErrorState onRetry={() => setRetryKey((key) => key + 1)} />
-      ) : summary ? (
-        <SummaryContent summary={summary} />
+        <ErrorState onRetry={retry} />
+      ) : data ? (
+        <SummaryContent summary={data} />
       ) : null}
     </section>
   );
