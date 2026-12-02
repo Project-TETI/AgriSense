@@ -10,8 +10,6 @@ import type {
   MonitoringLocationDto,
 } from '@/types/monitoring';
 
-const CLASS_CODE_PATTERN = /^[a-z0-9]+(_[a-z0-9]+)*$/;
-
 const CONDITION_TONE: Record<MonitoringCondition, StatusTone> = {
   healthy: 'healthy',
   sick: 'sick',
@@ -20,12 +18,10 @@ const CONDITION_TONE: Record<MonitoringCondition, StatusTone> = {
 
 export function conditionFromInspection(
   status: string,
-  predictedClass: string | null,
+  hasDisease: boolean,
 ): MonitoringCondition | null {
-  if (predictedClass === null || !CLASS_CODE_PATTERN.test(predictedClass)) return null;
-  if (status === 'SUCCESS' && predictedClass === 'healthy') return 'healthy';
-  if (status === 'SUCCESS' && predictedClass !== 'unknown') return 'sick';
-  if (status === 'UNCERTAIN' && predictedClass === 'unknown') return 'uncertain';
+  if (status === 'UNCERTAIN') return 'uncertain';
+  if (status === 'SUCCESS') return hasDisease ? 'sick' : 'healthy';
   return null;
 }
 
@@ -52,8 +48,7 @@ export function toMonitoringLocations(
       inspected: point !== undefined,
       latestInspectionId: point?.latest_inspection_id ?? null,
       inspectionStatus: point?.status ?? null,
-      predictedClass: point?.predicted_class ?? null,
-      confidence: point?.confidence ?? null,
+      detectedClasses: point?.detected_classes ?? [],
       inspectedAt: point?.created_at ?? null,
     };
   });

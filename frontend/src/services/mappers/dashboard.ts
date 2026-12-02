@@ -44,20 +44,32 @@ export function toDashboardInspection(
   apiBaseUrl: string,
 ): DashboardInspection {
   let status: DashboardInspection['status'];
-  if (inspection.status === 'UNCERTAIN') {
+  if (inspection.status === 'UNCERTAIN' || inspection.condition === 'uncertain') {
     status = 'uncertain';
   } else if (inspection.status === 'SUCCESS') {
-    status = inspection.predicted_class === 'healthy' ? 'healthy' : 'diseased';
+    status = inspection.condition === 'healthy' || inspection.detected_diseases.length === 0 ? 'healthy' : 'diseased';
   } else {
     throw new Error(`Status pemeriksaan tidak dikenal: ${inspection.status}`);
   }
 
+  const resultName =
+    inspection.detected_diseases.length > 0
+      ? inspection.detected_diseases.map((d) => d.display_name || d.class_name).join(', ')
+      : '-';
+
+  const confidenceScore =
+    inspection.detected_diseases.length > 0
+      ? Math.max(...inspection.detected_diseases.map((d) => d.max_confidence))
+      : inspection.detections.length > 0
+        ? Math.max(...inspection.detections.map((d) => d.confidence))
+        : 0;
+
   return {
     id: inspection.inspection_id,
     plantName: inspection.plant_display_name,
-    resultName: inspection.disease_info?.display_name || inspection.predicted_class || '-',
+    resultName,
     status,
-    confidenceScore: inspection.confidence_score,
+    confidenceScore,
     createdAt: inspection.created_at,
     imageUrl: resolveImageUrl(inspection.image_url, apiBaseUrl),
   };

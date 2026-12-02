@@ -12,6 +12,14 @@
       "recommendation": "Petik dan musnahkan daun yang terinfeksi berat di luar area tanam.\nSiram langsung di pangkal tanaman tanpa membasahi daun.\nBersihkan alat pangkas dan hindari bekerja di lahan saat tanaman basah.\nGunakan benih sehat atau varietas tahan pada musim tanam berikutnya.\nKonsultasikan penggunaan bakterisida berbahan tembaga dengan penyuluh pertanian."
     },
     {
+      "class_name": "black_spot",
+      "display_name": "Bercak hitam",
+      "cause": "Alternaria alternata / Stemphylium spp.",
+      "description": "Infeksi jamur yang memicu bercak hitam pekat pada permukaan daun tomat dan dapat menyebabkan daun menguning serta rontok jika dibiarkan.",
+      "symptoms": "Bercak bulat atau tidak beraturan berwarna hitam pekat dengan batas tegas pada helai daun, kadang disertai tepian kekuningan.",
+      "recommendation": "Petik dan buang daun yang memiliki bercak hitam jauh dari area tanam.\nHindari penyiraman dari atas tajuk dan siram langsung ke zona perakaran.\nJaga jarak tanam agar sirkulasi udara antar daun tetap kering dan lancar.\nBersihkan gulma serta sisa tanaman setelah panen.\nKonsultasikan penggunaan fungisida yang sesuai dengan penyuluh pertanian."
+    },
+    {
       "class_name": "early_blight",
       "display_name": "Hawar daun awal",
       "cause": "Alternaria solani",

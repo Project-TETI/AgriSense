@@ -17,12 +17,24 @@ import (
 
 var codePattern = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`)
 
+type DetectionItem struct {
+	ClassName  string  `json:"class_name"`
+	Confidence float64 `json:"confidence"`
+	BBox       [4]int  `json:"bbox"`
+}
+
+type DiseaseSummaryItem struct {
+	ClassName     string  `json:"class_name"`
+	MaxConfidence float64 `json:"max_confidence"`
+	Count         int     `json:"count"`
+}
+
 type Prediction struct {
-	Plant      string         `json:"plant"`
-	ClassName  string         `json:"class_name"`
-	Confidence *float64       `json:"confidence_score"`
-	Status     string         `json:"status"`
-	Metadata   map[string]any `json:"metadata,omitempty"`
+	Plant           string               `json:"plant"`
+	Status          string               `json:"status"`
+	Detections      []DetectionItem      `json:"detections"`
+	DiseasesSummary []DiseaseSummaryItem `json:"diseases_summary"`
+	Metadata        map[string]any       `json:"metadata,omitempty"`
 }
 
 type LeafDetection struct {
@@ -88,8 +100,8 @@ func (m *MLClient) postMultipart(ctx context.Context, path string, fields map[st
 		return nil, &MLError{http.StatusServiceUnavailable, "ML_UNAVAILABLE"}
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 65537))
-	if err != nil || len(data) > 65536 {
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 131073))
+	if err != nil || len(data) > 131072 {
 		return nil, &MLError{http.StatusBadGateway, "ML_INVALID_RESPONSE"}
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -121,11 +133,22 @@ func (m *MLClient) Predict(ctx context.Context, plant, contentType string, image
 		return Prediction{}, err
 	}
 	var prediction Prediction
-	if err := json.Unmarshal(data, &prediction); err != nil || prediction.Plant != plant || prediction.Confidence == nil || *prediction.Confidence < 0 || *prediction.Confidence > 1 ||
-		len(prediction.ClassName) > 150 || !codePattern.MatchString(prediction.ClassName) ||
-		(prediction.Status != "SUCCESS" && prediction.Status != "UNCERTAIN") ||
-		(prediction.Status == "UNCERTAIN" && prediction.ClassName != "unknown") || (prediction.Status == "SUCCESS" && prediction.ClassName == "unknown") {
+	if err := json.Unmarshal(data, &prediction); err != nil || prediction.Plant != plant ||
+		(prediction.Status != "SUCCESS" && prediction.Status != "UNCERTAIN") {
 		return Prediction{}, &MLError{http.StatusBadGateway, "ML_INVALID_RESPONSE"}
+	}
+	if prediction.Status == "UNCERTAIN" && len(prediction.Detections) > 0 {
+		return Prediction{}, &MLError{http.StatusBadGateway, "ML_INVALID_RESPONSE"}
+	}
+	for _, det := range prediction.Detections {
+		if len(det.ClassName) > 150 || !codePattern.MatchString(det.ClassName) || det.Confidence < 0 || det.Confidence > 1 {
+			return Prediction{}, &MLError{http.StatusBadGateway, "ML_INVALID_RESPONSE"}
+		}
+	}
+	for _, sum := range prediction.DiseasesSummary {
+		if len(sum.ClassName) > 150 || !codePattern.MatchString(sum.ClassName) || sum.ClassName == "healthy" || sum.Count < 1 || sum.MaxConfidence < 0 || sum.MaxConfidence > 1 {
+			return Prediction{}, &MLError{http.StatusBadGateway, "ML_INVALID_RESPONSE"}
+		}
 	}
 	return prediction, nil
 }

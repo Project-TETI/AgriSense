@@ -20,26 +20,25 @@ class ModelAvailabilityTest(unittest.TestCase):
             service.weights_dir = Path(directory)
 
             self.assertEqual(service.get_available_plants(), [])
-            with patch("ml.api.predictor.LeafClassifier") as classifier:
+            with patch("ml.api.predictor.ort.InferenceSession") as ort_cls:
                 with self.assertRaises(ModelUnavailableError):
                     service.predict(b"image", "tomato")
-                classifier.assert_not_called()
+                ort_cls.assert_not_called()
             self.assertNotIn("tomato", service.models)
             self.assertNotIn("tomato", service.class_names)
 
-    def test_checkpoint_is_loaded_before_model_becomes_available(self):
+    def test_onnx_model_is_loaded_before_becoming_available(self):
         with tempfile.TemporaryDirectory() as directory:
             plant = Path(directory) / "tomato"
             plant.mkdir()
             (plant / "class_names.json").write_text('["healthy"]', encoding="utf-8")
-            (plant / "model.pt").touch()
+            (plant / "ob_tomato.onnx").touch()
             service = MultiModelService()
             service.weights_dir = Path(directory)
-            model = MagicMock()
-            model.to.return_value = model
-            with patch("ml.api.predictor.LeafClassifier", return_value=model), patch("ml.api.predictor.torch.load", return_value={"weights": 1}):
+            mock_session = MagicMock()
+            with patch("ml.api.predictor.ort.InferenceSession", return_value=mock_session) as ort_cls:
                 self.assertTrue(service.load_plant_model("tomato"))
-            model.load_state_dict.assert_called_once_with({"weights": 1})
+            ort_cls.assert_called_once()
             self.assertEqual(service.get_available_plants(), ["tomato"])
             self.assertEqual(service.class_names["tomato"], ["healthy"])
 

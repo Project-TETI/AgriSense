@@ -217,25 +217,71 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 		return
 	}
-	var disease *domain.Disease
-	if prediction.Status == "SUCCESS" && prediction.ClassName != "healthy" {
-		disease, err = h.diseases.GetDiseaseByPlantAndClass(c.Request.Context(), plantName, prediction.ClassName)
-		if err != nil && !errors.Is(err, service.ErrDiseaseNotFound) {
-			fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
-			return
+	diseaseByClass := make(map[string]*domain.Disease)
+	if prediction.Status == "SUCCESS" {
+		for _, sum := range prediction.DiseasesSummary {
+			if sum.ClassName == "healthy" {
+				continue
+			}
+			d, err := h.diseases.GetDiseaseByPlantAndClass(c.Request.Context(), plantName, sum.ClassName)
+			if err != nil && !errors.Is(err, service.ErrDiseaseNotFound) {
+				fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+				return
+			}
+			if d != nil {
+				diseaseByClass[sum.ClassName] = d
+			}
 		}
 	}
+
 	key := uuid.NewString() + "." + format
 	if err := h.storage.Put(c.Request.Context(), key, "image/"+format, data); err != nil {
 		log.Printf("inspection upload failed for key=%s", key)
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
-	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, LocationID: locationID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
-	if disease != nil {
-		inspection.DiseaseID = &disease.ID
+
+	var isBlurry bool
+	var blurScore *float64
+	if prediction.Metadata != nil {
+		if b, ok := prediction.Metadata["is_blurry"].(bool); ok {
+			isBlurry = b
+		}
+		if s, ok := prediction.Metadata["blur_score"].(float64); ok {
+			blurScore = &s
+		}
 	}
-	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Disease", "Location").Create(&inspection).Error; err != nil {
+
+	detections := make([]domain.InspectionDetection, 0, len(prediction.Detections))
+	for _, det := range prediction.Detections {
+		row := domain.InspectionDetection{
+			ClassName:  det.ClassName,
+			Confidence: det.Confidence,
+			BBoxX1:     det.BBox[0],
+			BBoxY1:     det.BBox[1],
+			BBoxX2:     det.BBox[2],
+			BBoxY2:     det.BBox[3],
+		}
+		if d := diseaseByClass[det.ClassName]; d != nil {
+			row.DiseaseID = &d.ID
+			row.Disease = d
+		}
+		detections = append(detections, row)
+	}
+
+	inspection := domain.Inspection{
+		UserID:     userID,
+		PlantID:    plant.ID,
+		LocationID: locationID,
+		ImageURL:   key,
+		Status:     prediction.Status,
+		IsBlurry:   isBlurry,
+		BlurScore:  blurScore,
+		Latitude:   lat,
+		Longitude:  lng,
+		Detections: detections,
+	}
+	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Location", "Detections.Disease").Create(&inspection).Error; err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23")) {
 			h.cleanup(key)
@@ -247,7 +293,6 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 	inspection.Plant = plant
-	inspection.Disease = disease
 	item := toInspectionItem(inspection, h.jwtSecret, h.now())
 	item.Metadata = prediction.Metadata
 	c.JSON(http.StatusCreated, item)
@@ -329,7 +374,7 @@ func (h *Handler) List(c *gin.Context) {
 	}
 
 	var rows []domain.Inspection
-	if err := base.Preload("Plant").Preload("Disease").
+	if err := base.Preload("Plant").Preload("Detections.Disease").
 		Order("inspections.created_at DESC, inspections.id DESC").
 		Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
 		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
@@ -378,8 +423,12 @@ func (h *Handler) Summary(c *gin.Context) {
 	ctx := c.Request.Context()
 	if err := h.db.WithContext(ctx).Model(&domain.Inspection{}).
 		Select(`COUNT(*) AS total,
-			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND predicted_class = 'healthy') AS healthy,
-			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND COALESCE(predicted_class, '') <> 'healthy') AS needs_action,
+			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND NOT EXISTS (
+				SELECT 1 FROM inspection_detections d WHERE d.inspection_id = inspections.id AND d.class_name <> 'healthy'
+			)) AS healthy,
+			COUNT(*) FILTER (WHERE status = 'SUCCESS' AND EXISTS (
+				SELECT 1 FROM inspection_detections d WHERE d.inspection_id = inspections.id AND d.class_name <> 'healthy'
+			)) AS needs_action,
 			COUNT(*) FILTER (WHERE status = 'UNCERTAIN') AS uncertain`).
 		Where("user_id = ?", userID).
 		Scan(&counts).Error; err != nil {
@@ -444,7 +493,7 @@ func (h *Handler) Get(c *gin.Context) {
 		return
 	}
 	var row domain.Inspection
-	err = h.db.WithContext(c.Request.Context()).Preload("Plant").Preload("Disease").
+	err = h.db.WithContext(c.Request.Context()).Preload("Plant").Preload("Detections.Disease").
 		Where("id = ? AND user_id = ?", id, userID).First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		fail(c, 404, "INSPECTION_NOT_FOUND", "Pemeriksaan tidak ditemukan")

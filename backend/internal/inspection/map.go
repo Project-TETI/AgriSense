@@ -13,15 +13,14 @@ import (
 )
 
 type MapPointDTO struct {
-	ID                 uuid.UUID `json:"id"`
-	Plant              string    `json:"plant"`
-	PlantDisplayName   string    `json:"plant_display_name"`
-	ClassName          string    `json:"class_name"`
-	DiseaseDisplayName string    `json:"disease_display_name"`
-	ConfidenceScore    float64   `json:"confidence_score"`
-	Latitude           float64   `json:"latitude"`
-	Longitude          float64   `json:"longitude"`
-	CreatedAt          time.Time `json:"created_at"`
+	ID                  uuid.UUID `json:"id"`
+	Plant               string    `json:"plant"`
+	PlantDisplayName    string    `json:"plant_display_name"`
+	DetectedClasses     []string  `json:"detected_classes"`
+	DiseaseDisplayNames []string  `json:"disease_display_names"`
+	Latitude            float64   `json:"latitude"`
+	Longitude           float64   `json:"longitude"`
+	CreatedAt           time.Time `json:"created_at"`
 }
 
 func parseFiniteCoord(raw string, min, max float64) (float64, bool) {
@@ -151,16 +150,16 @@ func (h *Handler) Map(c *gin.Context) {
 	since := h.now().AddDate(0, 0, -days).UTC()
 	query := h.db.WithContext(c.Request.Context()).Model(&domain.Inspection{}).
 		Joins("JOIN plants ON plants.id = inspections.plant_id").
-		Preload("Plant").Preload("Disease").
+		Preload("Plant").Preload("Detections.Disease").
 		Where("inspections.user_id = ?", userID).
-		Where("inspections.status = ? AND inspections.predicted_class IS NOT NULL AND inspections.predicted_class <> ? AND inspections.latitude IS NOT NULL AND inspections.longitude IS NOT NULL AND inspections.created_at >= ?",
-			"SUCCESS", "healthy", since)
+		Where("inspections.status = ? AND inspections.latitude IS NOT NULL AND inspections.longitude IS NOT NULL AND inspections.created_at >= ?", "SUCCESS", since).
+		Where("EXISTS (SELECT 1 FROM inspection_detections d WHERE d.inspection_id = inspections.id AND d.class_name <> ?)", "healthy")
 
 	if plantFilter != "" {
 		query = query.Where("plants.name = ?", plantFilter)
 	}
 	if classFilter != "" {
-		query = query.Where("inspections.predicted_class = ?", classFilter)
+		query = query.Where("EXISTS (SELECT 1 FROM inspection_detections d WHERE d.inspection_id = inspections.id AND d.class_name = ?)", classFilter)
 	}
 	if bbox.active {
 		query = query.Where("inspections.latitude BETWEEN ? AND ? AND inspections.longitude BETWEEN ? AND ?",
@@ -175,28 +174,28 @@ func (h *Handler) Map(c *gin.Context) {
 
 	points := make([]MapPointDTO, 0, len(rows))
 	for _, row := range rows {
-		if row.PredictedClass == nil || row.Latitude == nil || row.Longitude == nil {
+		if row.Latitude == nil || row.Longitude == nil {
 			continue
 		}
-		className := *row.PredictedClass
-		diseaseName := className
-		if row.Disease != nil && row.Disease.DisplayName != "" {
-			diseaseName = row.Disease.DisplayName
+		item := toInspectionItem(row, h.jwtSecret, h.now())
+		if len(item.DetectedDiseases) == 0 {
+			continue
 		}
-		confidence := 0.0
-		if row.ConfidenceScore != nil {
-			confidence = *row.ConfidenceScore
+		classes := make([]string, 0, len(item.DetectedDiseases))
+		names := make([]string, 0, len(item.DetectedDiseases))
+		for _, dd := range item.DetectedDiseases {
+			classes = append(classes, dd.ClassName)
+			names = append(names, dd.DisplayName)
 		}
 		points = append(points, MapPointDTO{
-			ID:                 row.ID,
-			Plant:              row.Plant.Name,
-			PlantDisplayName:   row.Plant.DisplayName,
-			ClassName:          className,
-			DiseaseDisplayName: diseaseName,
-			ConfidenceScore:    confidence,
-			Latitude:           roundCoord(*row.Latitude),
-			Longitude:          roundCoord(*row.Longitude),
-			CreatedAt:          row.CreatedAt,
+			ID:                  row.ID,
+			Plant:               row.Plant.Name,
+			PlantDisplayName:    row.Plant.DisplayName,
+			DetectedClasses:     classes,
+			DiseaseDisplayNames: names,
+			Latitude:            roundCoord(*row.Latitude),
+			Longitude:           roundCoord(*row.Longitude),
+			CreatedAt:           row.CreatedAt,
 		})
 	}
 

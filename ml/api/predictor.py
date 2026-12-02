@@ -1,29 +1,19 @@
-import io
 import json
 import re
-import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from PIL import Image
-import torch
-import torch.nn as nn
-import torchvision.transforms as T
+import cv2
+import numpy as np
+import onnxruntime as ort
 
-ML_ROOT = Path(__file__).resolve().parent.parent
-if str(ML_ROOT) not in sys.path:
-    sys.path.append(str(ML_ROOT))
-
-from model.model import LeafClassifier
 from .leaf_detector import LeafDetector
 
-IMAGENET_MEAN = [0.485, 0.456, 0.406]
-IMAGENET_STD = [0.229, 0.224, 0.225]
-CONFIDENCE_THRESHOLD = 0.60
-DEFAULT_IMAGE_SIZE = 224
-SUPPORTED_MODEL_NAMES = {"mobilenet_v3_small", "efficientnet_b0"}
+CONFIDENCE_THRESHOLD = 0.40
+DEFAULT_IMAGE_SIZE = 640
+SUPPORTED_MODEL_TYPES = {"rtdetr_onnx"}
 PLANT_CODE_PATTERN = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 
 
@@ -41,8 +31,10 @@ class NotLeafError(Exception):
 
 @dataclass(frozen=True)
 class PlantConfig:
-    model_name: str = "mobilenet_v3_small"
+    model_type: str = "rtdetr_onnx"
+    weights_file: Optional[str] = None
     confidence_threshold: float = CONFIDENCE_THRESHOLD
+    nms_iou_threshold: float = 0.70
     image_size: int = DEFAULT_IMAGE_SIZE
 
 
@@ -51,14 +43,6 @@ def validate_plant_code(plant: str) -> str:
     if not plant_key or len(plant_key) > 100 or not PLANT_CODE_PATTERN.fullmatch(plant_key):
         raise InvalidPlantError("Invalid plant code format.")
     return plant_key
-
-
-def _build_transform(image_size: int) -> T.Compose:
-    return T.Compose([
-        T.Resize((image_size, image_size)),
-        T.ToTensor(),
-        T.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
-    ])
 
 
 def _load_plant_config(plant_dir: Path) -> PlantConfig:
@@ -70,21 +54,31 @@ def _load_plant_config(plant_dir: Path) -> PlantConfig:
     if not isinstance(raw, dict):
         raise ModelUnavailableError(f"Invalid config.json in '{plant_dir.name}'")
 
-    model_name = raw.get("model_name", "mobilenet_v3_small")
-    if model_name not in SUPPORTED_MODEL_NAMES:
-        raise ModelUnavailableError(f"Unsupported model_name '{model_name}' for '{plant_dir.name}'")
+    model_type = raw.get("model_type", "rtdetr_onnx")
+    if model_type not in SUPPORTED_MODEL_TYPES:
+        raise ModelUnavailableError(f"Unsupported model_type '{model_type}' for '{plant_dir.name}'")
+
+    weights_file = raw.get("weights_file")
+    if weights_file is not None and (not isinstance(weights_file, str) or not weights_file.strip()):
+        raise ModelUnavailableError(f"Invalid weights_file for '{plant_dir.name}'")
 
     threshold = raw.get("confidence_threshold", CONFIDENCE_THRESHOLD)
     if not isinstance(threshold, (int, float)) or not (0.0 <= float(threshold) <= 1.0):
         raise ModelUnavailableError(f"Invalid confidence_threshold for '{plant_dir.name}'")
+
+    nms_iou = raw.get("nms_iou_threshold", 0.70)
+    if not isinstance(nms_iou, (int, float)) or not (0.0 < float(nms_iou) <= 1.0):
+        raise ModelUnavailableError(f"Invalid nms_iou_threshold for '{plant_dir.name}'")
 
     image_size = raw.get("image_size", DEFAULT_IMAGE_SIZE)
     if not isinstance(image_size, int) or isinstance(image_size, bool) or not (32 <= image_size <= 1024):
         raise ModelUnavailableError(f"Invalid image_size for '{plant_dir.name}'")
 
     return PlantConfig(
-        model_name=model_name,
+        model_type=model_type,
+        weights_file=weights_file,
         confidence_threshold=float(threshold),
+        nms_iou_threshold=float(nms_iou),
         image_size=image_size,
     )
 
@@ -102,27 +96,86 @@ def _validate_class_names(raw: object, plant_key: str) -> List[str]:
     return classes
 
 
-def _validate_model_head(model: object, num_classes: int, plant_key: str) -> None:
-    classifier = getattr(model, "classifier", None)
-    if not isinstance(classifier, nn.Module):
-        return
-    linear_layers = [m for m in classifier.modules() if isinstance(m, nn.Linear)]
-    if linear_layers and linear_layers[-1].out_features != num_classes:
-        raise ModelUnavailableError(
-            f"Model head size ({linear_layers[-1].out_features}) does not match class_names ({num_classes}) for '{plant_key}'"
-        )
+def postprocess_rtdetr(
+    logits: np.ndarray,
+    pred_boxes: np.ndarray,
+    orig_w: int,
+    orig_h: int,
+    classes: List[str],
+    conf_thresh: float,
+    iou_thresh: float,
+) -> Dict[str, Any]:
+    """Decode RT-DETR outputs, apply class-aware NMS, and group unique diseases without a primary bias."""
+    probs = 1.0 / (1.0 + np.exp(-np.clip(logits[0], -50.0, 50.0)))
+    scores = probs.max(axis=-1)
+    class_ids = probs.argmax(axis=-1)
+
+    detections: List[Dict[str, Any]] = []
+    for cls_idx in range(len(classes)):
+        mask = (class_ids == cls_idx) & (scores >= conf_thresh)
+        if not np.any(mask):
+            continue
+        cls_scores = scores[mask]
+        cls_boxes = pred_boxes[0][mask]
+
+        xywh_px = []
+        xyxy_px = []
+        for cx, cy, bw, bh in cls_boxes:
+            x1 = max(0, min(orig_w, int(round((float(cx) - float(bw) / 2.0) * orig_w))))
+            y1 = max(0, min(orig_h, int(round((float(cy) - float(bh) / 2.0) * orig_h))))
+            x2 = max(0, min(orig_w, int(round((float(cx) + float(bw) / 2.0) * orig_w))))
+            y2 = max(0, min(orig_h, int(round((float(cy) + float(bh) / 2.0) * orig_h))))
+            if x2 <= x1 or y2 <= y1:
+                continue
+            xywh_px.append([x1, y1, x2 - x1, y2 - y1])
+            xyxy_px.append([x1, y1, x2, y2])
+
+        if not xywh_px:
+            continue
+
+        indices = cv2.dnn.NMSBoxes(xywh_px, cls_scores.tolist(), conf_thresh, iou_thresh)
+        if len(indices) == 0:
+            continue
+        for i in np.array(indices).flatten():
+            detections.append({
+                "class_name": classes[cls_idx],
+                "confidence": round(float(cls_scores[i]), 4),
+                "bbox": xyxy_px[i],
+            })
+
+    detections.sort(key=lambda d: d["confidence"], reverse=True)
+    if not detections:
+        return {"status": "UNCERTAIN", "detections": [], "diseases_summary": []}
+
+    grouped: Dict[str, Dict[str, Any]] = {}
+    for det in detections:
+        cname = det["class_name"]
+        if cname == "healthy":
+            continue
+        entry = grouped.get(cname)
+        if entry is None:
+            grouped[cname] = {"class_name": cname, "max_confidence": det["confidence"], "count": 1}
+        else:
+            entry["count"] += 1
+            if det["confidence"] > entry["max_confidence"]:
+                entry["max_confidence"] = det["confidence"]
+
+    diseases_summary = sorted(grouped.values(), key=lambda x: x["max_confidence"], reverse=True)
+    return {
+        "status": "SUCCESS",
+        "detections": detections,
+        "diseases_summary": diseases_summary,
+    }
 
 
 class MultiModelService:
     def __init__(self):
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = "cpu"
         self.weights_dir = Path(__file__).resolve().parent.parent / "weights"
 
-        self.models: Dict[str, LeafClassifier] = {}
+        self.models: Dict[str, ort.InferenceSession] = {}
         self.class_names: Dict[str, List[str]] = {}
         self.configs: Dict[str, PlantConfig] = {}
-        self.transforms: Dict[str, T.Compose] = {}
-        self.transform = _build_transform(DEFAULT_IMAGE_SIZE)
         self.leaf_detector = LeafDetector(self.weights_dir / "leaf" / "yolox_nano_leaf.onnx")
         self._lock = threading.Lock()
 
@@ -134,7 +187,7 @@ class MultiModelService:
             if d.is_dir() and not d.name.startswith('.')
             and PLANT_CODE_PATTERN.fullmatch(d.name.lower())
             and (d / "class_names.json").is_file()
-            and (any(d.glob("*.ckpt")) or any(d.glob("*.pt")))
+            and any(d.glob("*.onnx"))
         ])
 
     def load_plant_model(self, plant: str) -> bool:
@@ -156,35 +209,18 @@ class MultiModelService:
                 classes = _validate_class_names(json.load(f), plant_key)
 
             cfg = _load_plant_config(plant_dir)
-            num_classes = len(classes)
 
-            ckpt_files = sorted(
-                list(plant_dir.glob("*.ckpt")) + list(plant_dir.glob("*.pt")),
-                key=lambda p: p.name,
-            )
-            if not ckpt_files:
-                raise ModelUnavailableError(f"Model weights for '{plant_key}' are unavailable")
-
-            model_file = str(ckpt_files[0])
-            if model_file.endswith(".ckpt"):
-                model = LeafClassifier.load_from_checkpoint(
-                    model_file, map_location=self.device, pretrained=False
-                )
-            else:
-                model = LeafClassifier(
-                    model_name=cfg.model_name, num_classes=num_classes, pretrained=False
-                )
-                state = torch.load(model_file, map_location=self.device, weights_only=True)
-                model.load_state_dict(state)
-
-            _validate_model_head(model, num_classes, plant_key)
-            print(f"[INFO] Loaded model for '{plant_key}' from: {model_file}")
-
-            model.to(self.device).eval()
+            onnx_files = [plant_dir / cfg.weights_file] if cfg.weights_file else sorted(plant_dir.glob("*.onnx"))
+            if not onnx_files or not onnx_files[0].is_file():
+                raise ModelUnavailableError(f"ONNX weights for '{plant_key}' are unavailable")
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 2
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            session = ort.InferenceSession(str(onnx_files[0]), opts, providers=["CPUExecutionProvider"])
+            print(f"[INFO] Loaded RT-DETR ONNX model for '{plant_key}' from: {onnx_files[0]}")
             self.class_names[plant_key] = classes
             self.configs[plant_key] = cfg
-            self.transforms[plant_key] = _build_transform(cfg.image_size)
-            self.models[plant_key] = model
+            self.models[plant_key] = session
             return True
 
     def load_all_available_models(self):
@@ -202,7 +238,7 @@ class MultiModelService:
             raise ModelUnavailableError("Leaf detector model is unavailable")
         return self.leaf_detector.detect(image_bytes)
 
-    def predict(self, image_bytes: bytes, plant: str) -> Tuple[str, float, str, object]:
+    def predict(self, image_bytes: bytes, plant: str) -> Tuple[Dict[str, Any], Any]:
         plant_key = validate_plant_code(plant)
 
         if plant_key not in self.models:
@@ -221,23 +257,20 @@ class MultiModelService:
         model = self.models[plant_key]
         classes = self.class_names[plant_key]
         cfg = self.configs.get(plant_key, PlantConfig())
-        transform = self.transforms.get(plant_key, self.transform)
 
-        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-        tensor = transform(image).unsqueeze(0).to(self.device)
-
-        with torch.no_grad():
-            logits = model(tensor)
-            probs = torch.softmax(logits, dim=1)[0]
-            conf, pred_idx = torch.max(probs, dim=0)
-
-        confidence = round(float(conf.item()), 4)
-
-        if confidence < cfg.confidence_threshold:
-            return "unknown", confidence, "UNCERTAIN", leaf_meta
-
-        predicted_class = classes[pred_idx.item()]
-        return predicted_class, confidence, "SUCCESS", leaf_meta
+        img_np = np.frombuffer(image_bytes, np.uint8)
+        img_bgr = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+        if img_bgr is None or img_bgr.size == 0:
+            raise ValueError("Invalid image bytes")
+        orig_h, orig_w = img_bgr.shape[:2]
+        rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+        resized = cv2.resize(rgb, (cfg.image_size, cfg.image_size)).astype(np.float32) / 255.0
+        tensor = np.transpose(resized, (2, 0, 1))[None, ...]
+        logits, pred_boxes = model.run(["logits", "pred_boxes"], {"pixel_values": tensor})
+        result = postprocess_rtdetr(
+            logits, pred_boxes, orig_w, orig_h, classes, cfg.confidence_threshold, cfg.nms_iou_threshold
+        )
+        return result, leaf_meta
 
 
 model_service = MultiModelService()

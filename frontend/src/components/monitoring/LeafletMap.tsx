@@ -15,6 +15,7 @@ import {
   MAP_TILE_MAX_ZOOM,
 } from '@/config/map';
 import { copy } from '@/lib/copy/id';
+import { formatPredictionClass } from '@/lib/format';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { monitoringMarkerTone, monitoringPresentation } from '@/lib/monitoring';
 import type { MonitoringCondition, MonitoringLocation } from '@/types/monitoring';
@@ -37,6 +38,29 @@ function markerIcon(condition: MonitoringCondition | null, selected: boolean): L
     iconSize: [MAP_MARKER_SIZE_PX, MAP_MARKER_SIZE_PX],
     iconAnchor: [MAP_MARKER_SIZE_PX / 2, MAP_MARKER_SIZE_PX / 2],
   });
+}
+
+function buildMarkerPopup(location: MonitoringLocation, conditionLabel: string): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'space-y-1 text-xs leading-snug';
+
+  const title = document.createElement('p');
+  title.className = 'font-bold text-sm';
+  title.textContent = location.name;
+  root.appendChild(title);
+
+  const meta = document.createElement('p');
+  meta.textContent = `${location.plantDisplayName} • ${conditionLabel}`;
+  root.appendChild(meta);
+
+  if (location.condition === 'sick' && location.detectedClasses.length > 0) {
+    const diseases = document.createElement('p');
+    diseases.className = 'font-semibold text-red-700';
+    diseases.textContent = location.detectedClasses.map(formatPredictionClass).join(', ');
+    root.appendChild(diseases);
+  }
+
+  return root;
 }
 
 export function LeafletMap({ locations, selectedId, focus, onSelect }: LeafletMapProps) {
@@ -97,8 +121,12 @@ export function LeafletMap({ locations, selectedId, focus, onSelect }: LeafletMa
         alt: `${location.name}, ${label}`,
         keyboard: true,
       });
+      marker.bindPopup(buildMarkerPopup(location, label), { closeButton: false, offset: [0, -6] });
       marker.on('click', () => onSelectRef.current(location.id));
       marker.addTo(markers);
+      if (location.id === selectedId) {
+        marker.openPopup();
+      }
     });
   }, [locations, selectedId]);
 
