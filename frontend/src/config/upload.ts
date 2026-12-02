@@ -17,5 +17,18 @@ export const DEFAULT_PLANT_CODE = 'tomato';
 export const PLANT_DISPLAY_NAMES: Record<string, string> = {
   tomato: 'Tomat',
   rice: 'Padi',
+  maize: 'Jagung',
   chili: 'Cabai',
 };
+
+export interface PlantOption {
+  code: string;
+  label: string;
+  available: boolean;
+}
+
+export const PLANT_OPTIONS: readonly PlantOption[] = [
+  { code: 'tomato', label: 'Tomat', available: true },
+  { code: 'rice', label: 'Padi', available: false },
+  { code: 'maize', label: 'Jagung', available: false },
+];

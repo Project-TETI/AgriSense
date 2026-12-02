@@ -45,11 +45,15 @@ async function submitMock(signal: AbortSignal): Promise<InspectionResult> {
 }
 
 /** Satu kali kirim; tidak ada percobaan ulang otomatis karena request belum idempoten. */
-export async function submitInspection(file: File, signal: AbortSignal): Promise<InspectionResult> {
+export async function submitInspection(
+  file: File,
+  signal: AbortSignal,
+  plantCode: string = DEFAULT_PLANT_CODE,
+): Promise<InspectionResult> {
   if (USE_MOCK) return submitMock(signal);
 
   const body = new FormData();
-  body.append('plant', DEFAULT_PLANT_CODE);
+  body.append('plant', plantCode);
   body.append('file', file);
 
   const request = new AbortController();
