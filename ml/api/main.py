@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
 from .predictor import InvalidPlantError, ModelUnavailableError, NotLeafError, model_service
-from .schemas import HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
-from .validator import validate_image_upload
+from .schemas import DetectLeafResponse, HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
+from .validator import read_image_upload, validate_image_upload
 
 
 @asynccontextmanager
@@ -82,4 +82,24 @@ async def predict_leaf_disease(
         confidence_score=confidence,
         status=status,
         metadata=metadata,
+    )
+
+
+@app.post("/api/v1/ml/detect-leaf", response_model=DetectLeafResponse, tags=["Inference"])
+async def detect_leaf_frame(
+    file: UploadFile = File(..., description="Camera viewfinder frame (JPEG/PNG)"),
+):
+    image_bytes = await read_image_upload(file)
+    try:
+        leaf_meta = await run_in_threadpool(model_service.detect_leaf, image_bytes)
+    except ModelUnavailableError as e:
+        raise MLAPIError(503, "MODEL_UNAVAILABLE", str(e)) from e
+
+    if not leaf_meta:
+        return DetectLeafResponse(detected=False)
+
+    return DetectLeafResponse(
+        detected=True,
+        bbox=leaf_meta["bbox"],
+        confidence=leaf_meta["confidence"],
     )
