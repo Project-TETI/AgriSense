@@ -118,14 +118,6 @@ export interface DashboardInspection {
   imageUrl: string;
 }
 
-export interface DiseaseGuide {
-  id: string;
-  display_name: string;
-  latin_name: string;
-  summary: string;
-  thumbnail_url: string;
-}
-
 export interface FieldCondition {
   temperatureCelsius: number;
   humidityPercent: number;
@@ -193,7 +185,11 @@ export type InspectionErrorKind =
   | 'format'
   | 'invalid_location'
   | 'location_not_found'
-  | 'location_plant_mismatch';
+  | 'location_plant_mismatch'
+  | 'invalid_plant'
+  | 'invalid_coordinates'
+  | 'ml_unavailable'
+  | 'ml_invalid_response';
 
 export class InspectionError extends Error {
   readonly kind: InspectionErrorKind;

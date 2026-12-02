@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { DEFAULT_PLANT_CODE, PLANT_OPTIONS, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
+import { routes } from '@/config/routes';
+import { PageBackNav } from '@/components/ui/PageBackNav';
+import { PageTitle } from '@/components/ui/PageTitle';
 import { readLocationIdParam } from '@/lib/monitoring';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { submitInspection } from '@/services/inspection';
@@ -26,6 +29,8 @@ const INLINE_KINDS: InspectionErrorKind[] = ['size', 'format'];
 export function PeriksaFlow() {
   const { file, previewUrl, error, select, clear } = usePhotoPicker();
   const [stage, setStage] = useState<Stage>('pick');
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const refocusPreviewRef = useRef(false);
   const [result, setResult] = useState<InspectionResult | null>(null);
   const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -66,6 +71,13 @@ export function PeriksaFlow() {
     select(event.dataTransfer.files?.[0] ?? null);
   }
 
+  /** Tutup dialog galat tanpa menghapus foto, tanaman, atau lokasi terpilih. */
+  function dismissFailure() {
+    setFailure(null);
+    refocusPreviewRef.current = true;
+    setStage('pick');
+  }
+
   function resetToPick() {
     setFailure(null);
     setResult(null);
@@ -74,6 +86,13 @@ export function PeriksaFlow() {
     setLocationSelectionError(null);
     clear();
   }
+
+  /** Setelah dialog galat ditutup, fokus kembali ke tombol Periksa di pratinjau. */
+  useEffect(() => {
+    if (stage !== 'pick' || !refocusPreviewRef.current) return;
+    refocusPreviewRef.current = false;
+    continueRef.current?.focus();
+  }, [stage]);
 
   const selectLocation = useCallback((locationId: string | null) => {
     setSelectedLocationId(locationId);
@@ -150,9 +169,12 @@ export function PeriksaFlow() {
     <>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-ink">
-            {isResult ? copy.periksa.result.title : copy.periksa.title}
-          </h1>
+          <PageBackNav
+            parentHref={routes.home}
+            parentLabel={copy.nav.home}
+            currentLabel={isResult ? copy.periksa.result.title : copy.periksa.title}
+          />
+          <PageTitle>{isResult ? copy.periksa.result.title : copy.periksa.title}</PageTitle>
           <p className="mt-1 text-base text-ink-muted">
             {isResult ? copy.periksa.result.subtitle : copy.periksa.subtitle}
           </p>
@@ -236,6 +258,7 @@ export function PeriksaFlow() {
                       onClearSelectionError={() => setLocationSelectionError(null)}
                     />
                   }
+                  continueRef={continueRef}
                   onContinue={() => void submit(file)}
                   onChange={clear}
                 />
@@ -257,7 +280,12 @@ export function PeriksaFlow() {
       )}
 
       {stage === 'failed' && failure ? (
-        <FailureDialog kind={failure} previewUrl={previewUrl} onAction={onFailureAction} />
+        <FailureDialog
+          kind={failure}
+          previewUrl={previewUrl}
+          onAction={onFailureAction}
+          onClose={dismissFailure}
+        />
       ) : null}
 
       <CameraModal

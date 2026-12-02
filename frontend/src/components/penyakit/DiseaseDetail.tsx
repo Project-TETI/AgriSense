@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Leaf } from 'lucide-react';
+import { Leaf } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { categoryOf } from '@/lib/diseaseCategory';
 import { diseaseImageSrc } from '@/lib/diseaseImage';
+import { PageBackNav } from '@/components/ui/PageBackNav';
 import { routes } from '@/config/routes';
 import type { Disease } from '@/types/disease';
 
@@ -30,14 +31,11 @@ export function DiseaseDetail({ disease }: DiseaseDetailProps) {
 
   return (
     <div className="space-y-6">
-      {/* Back link */}
-      <Link
-        href={routes.penyakit}
-        className="inline-flex min-h-touch items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {copy.penyakit.backToList}
-      </Link>
+      <PageBackNav
+        parentHref={routes.penyakit}
+        parentLabel={copy.penyakit.title}
+        currentLabel={disease.display_name}
+      />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="glass-1 relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-brand-100">

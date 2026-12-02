@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Leaf } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
-import { formatDateTime } from '@/lib/format';
+import { formatConfidence, formatDateTimeShort } from '@/lib/format';
 import { presentationForHistory } from '@/lib/inspection-status';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfidenceMeter } from '@/components/ui/ConfidenceMeter';
@@ -44,15 +44,15 @@ function InspectionPhoto({ src, plantName }: InspectionPhotoProps) {
   );
 }
 
-/** Kolom tetap di >=640px agar badge & bar sejajar antarbaris; menumpuk di bawahnya. */
+/** Satu baris flex: foto | teks | badge + persen (+ batang) | panah. */
 export function InspectionRow({ inspection }: InspectionRowProps) {
   const presentation = presentationForHistory(inspection.status);
 
   return (
-    <li>
+    <li className="inspection-row">
       <Link
         href={`/riwayat/${inspection.id}`}
-        className="glass-2 inspection-grid rounded-card p-3 transition-[transform,box-shadow,border-color] hover:-translate-y-px hover:border-brand-300 hover:shadow-2 focus-visible:-translate-y-px focus-visible:border-brand-300 focus-visible:shadow-2"
+        className="glass-2 inspection-grid min-h-row gap-3 rounded-card p-3 transition-[transform,box-shadow,border-color] hover:-translate-y-px hover:border-brand-300 hover:shadow-2 focus-visible:-translate-y-px focus-visible:border-brand-300 focus-visible:shadow-2"
       >
         <InspectionPhoto
           key={inspection.imageUrl}
@@ -63,15 +63,21 @@ export function InspectionRow({ inspection }: InspectionRowProps) {
         <div className="inspection-text min-w-0">
           <h3 className="truncate text-base font-semibold text-ink">{inspection.plantName}</h3>
           <p className="truncate text-sm text-ink">{inspection.resultName}</p>
-          <p className="text-sm text-ink-muted">{formatDateTime(inspection.createdAt)}</p>
+          <p className="whitespace-nowrap text-sm text-ink-muted">
+            {formatDateTimeShort(inspection.createdAt)}
+          </p>
         </div>
 
-        <div className="inspection-meta">
-          <span className="inspection-badge">
+        <div className="inspection-meta flex flex-col gap-1">
+          <span className="flex items-center justify-between gap-3">
             <StatusBadge presentation={presentation} />
+            <span className="whitespace-nowrap text-sm font-bold tabular-nums text-ink">
+              <span className="sr-only">{copy.history.confidence} </span>
+              {formatConfidence(inspection.confidenceScore)}
+            </span>
           </span>
-          <span className="inspection-meter min-w-0 flex-1 sm:flex-none">
-            <ConfidenceMeter score={inspection.confidenceScore} />
+          <span>
+            <ConfidenceMeter score={inspection.confidenceScore} decorative />
           </span>
         </div>
 

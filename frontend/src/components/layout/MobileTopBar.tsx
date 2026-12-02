@@ -16,12 +16,12 @@ export const MobileTopBar = forwardRef<HTMLButtonElement, MobileTopBarProps>(fun
   ref,
 ) {
   return (
-    <div className="sticky top-0 z-30 flex items-center justify-between gap-3 rounded-none border-b border-white/70 bg-brand-50 px-4 py-2 shadow-1 lg:hidden">
-      <Link href="/" aria-label={copy.app.name} className="flex min-h-touch items-center gap-2">
+    <div className="app-mobile-topbar sticky top-0 z-30 flex items-center justify-between gap-3 rounded-none border-b border-white/70 bg-brand-50 px-4 py-2 shadow-1 lg:hidden">
+      <Link href="/" aria-label={copy.app.name} className="flex min-w-0 min-h-touch items-center gap-2">
         <span className="surface-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-item">
           <Leaf className="h-5 w-5" aria-hidden="true" />
         </span>
-        <span className="text-base font-bold text-ink">{copy.app.name}</span>
+        <span className="truncate text-base font-bold text-ink">{copy.app.name}</span>
       </Link>
 
       <button
@@ -30,7 +30,7 @@ export const MobileTopBar = forwardRef<HTMLButtonElement, MobileTopBarProps>(fun
         onClick={onOpen}
         aria-expanded={isDrawerOpen}
         aria-controls={drawerId}
-        className="glass-2 flex min-h-touch items-center gap-2 rounded-pill px-4 text-nav font-semibold text-ink"
+        className="glass-2 flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-nav font-semibold text-ink"
       >
         <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
         {copy.nav.menu}

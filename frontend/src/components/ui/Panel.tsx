@@ -13,10 +13,10 @@ export function Panel({ title, titleId, action, children, className = '' }: Pane
   return (
     <section aria-labelledby={titleId} className={`glass-1 flex h-full flex-col rounded-card p-5 md:p-6 ${className}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={titleId} className="text-title font-semibold text-ink">
+        <h2 id={titleId} className="min-w-0 flex-1 text-title font-semibold text-ink">
           {title}
         </h2>
-        {action}
+        {action ? <span className="shrink-0">{action}</span> : null}
       </div>
       <div className="flex flex-1 flex-col">{children}</div>
     </section>

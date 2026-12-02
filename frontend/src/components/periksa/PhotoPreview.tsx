@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { copy } from '@/lib/copy/id';
 import { formatFileSize } from '@/lib/format';
 
@@ -12,6 +12,8 @@ interface PhotoPreviewProps {
   locationPicker: ReactNode;
   onContinue: () => void;
   onChange: () => void;
+  /** Dipakai alur Periksa untuk mengembalikan fokus setelah dialog galat ditutup. */
+  continueRef?: RefObject<HTMLButtonElement>;
 }
 
 export function PhotoPreview({
@@ -20,6 +22,7 @@ export function PhotoPreview({
   fileSize,
   locationPicker,
   onContinue,
+  continueRef,
   onChange,
 }: PhotoPreviewProps) {
   return (
@@ -38,7 +41,12 @@ export function PhotoPreview({
       {locationPicker}
 
       <div className="mt-auto flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-        <button type="button" onClick={onContinue} className="btn-primary h-control px-6 text-base">
+        <button
+          ref={continueRef}
+          type="button"
+          onClick={onContinue}
+          className="btn-primary h-control px-6 text-base"
+        >
           {copy.periksa.preview.confirm}
         </button>
         <button type="button" onClick={onChange} className="btn-secondary h-control px-6 text-base">

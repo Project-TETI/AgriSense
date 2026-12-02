@@ -26,3 +26,20 @@ export const MAP_MARKER_SIZE_PX = 40;
 
 /** Jumlah lokasi terbanyak yang diambil dalam satu permintaan peta. */
 export const MAP_POINT_LIMIT = 500;
+
+/** Batas wilayah default kotak pemilih titik: sudut barat-daya lalu timur-laut DIY,
+ *  dipakai dengan fitBounds agar seluruh wilayah terlihat di lebar kotak apa pun. */
+export const MAP_PICKER_DEFAULT_BOUNDS: [[number, number], [number, number]] = [
+  [-8.2, 110.0],
+  [-7.55, 110.75],
+];
+
+/** Ruang kosong (piksel) saat merangkum wilayah default di kotak pemilih titik. */
+export const MAP_PICKER_FIT_PADDING_PX = 12;
+
+/** Zoom saat kotak pemilih titik diarahkan ke titik yang sudah dipilih. */
+export const MAP_PICKER_POINT_ZOOM = 15;
+
+/** Batas zoom kotak pemilih titik: cukup lebar untuk satu wilayah, tidak sampai peta dunia. */
+export const MAP_PICKER_MIN_ZOOM = 8;
+export const MAP_PICKER_MAX_ZOOM = MAP_TILE_MAX_ZOOM;

@@ -65,8 +65,17 @@ const config: Config = {
         2: '0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 12px 32px rgb(var(--shadow-rgb) / 0.08)',
       },
       maxWidth: { shell: '1360px', heroText: '440px' },
-      spacing: { sidebar: '248px', rail: '80px', mascot: '190px', control: '3.25rem' },
-      minHeight: { touch: '44px', hero: '220px', panel: '28rem', row: '4.5rem' },
+      spacing: { sidebar: '248px', rail: '80px', mascot: '190px', control: '3.25rem', plot: '14rem' },
+      // control: tinggi kontrol, sama dengan spacing.control, untuk tombol yang
+      // boleh lebih tinggi saat labelnya membungkus.
+      minHeight: {
+        touch: '44px',
+        control: '3.25rem',
+        hero: '220px',
+        panel: '28rem',
+        row: '4.5rem',
+        plot: '14rem',
+      },
       minWidth: { touch: '44px' },
       transitionDuration: { DEFAULT: '150ms' },
       keyframes: {
