@@ -214,7 +214,7 @@ func TestInspectionFlow(t *testing.T) {
 		plant  string
 		data   []byte
 		status int
-	}{{"bad-plant", img.Bytes(), 400}, {"rice", img.Bytes(), 400}, {"tomato", []byte("not an image"), 400}, {"tomato", make([]byte, MaxImageSize+1), 413}} {
+	}{{"bad-plant", img.Bytes(), 400}, {"cassava", img.Bytes(), 400}, {"tomato", []byte("not an image"), 400}, {"tomato", make([]byte, MaxImageSize+1), 413}} {
 		before := mlCalls
 		if got := request(token, tc.plant, tc.data); got.Code != tc.status || mlCalls != before {
 			t.Fatalf("invalid request: %d %s", got.Code, got.Body.String())
