@@ -69,3 +69,30 @@ export interface LocationInspectionPageDto {
   limit: number;
   offset: number;
 }
+
+/** Satu lokasi siap tampil: daftar lokasi digabung dengan pemeriksaan terakhirnya. */
+export interface MonitoringLocation {
+  id: string;
+  name: string;
+  plant: string;
+  plantDisplayName: string;
+  latitude: number;
+  longitude: number;
+  /** null berarti lokasi belum punya pemeriksaan yang bisa dinilai. */
+  condition: MonitoringCondition | null;
+  inspected: boolean;
+  latestInspectionId: string | null;
+  inspectionStatus: string | null;
+  predictedClass: string | null;
+  confidence: number | null;
+  inspectedAt: string | null;
+}
+
+/** Angka kartu ringkasan peta. */
+export interface MonitoringCounts {
+  total: number;
+  healthy: number;
+  sick: number;
+  uncertain: number;
+  unavailable: number;
+}

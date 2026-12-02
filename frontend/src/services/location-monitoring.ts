@@ -1,3 +1,13 @@
+import { MAP_POINT_LIMIT } from '@/config/map';
+import { isMockMode } from '@/lib/mock-mode';
+import {
+  MOCK_MAP_DELAY_MS,
+  mockCreateLocation,
+  mockListLocations,
+  mockLocationInspectionPage,
+  mockLocationMap,
+  mockPlants,
+} from '@/mocks/monitoring';
 import { fetchWithAuth } from '@/services/auth';
 import type {
   CreateLocationRequestDto,
@@ -9,7 +19,22 @@ import type {
   PlantDto,
 } from '@/types/monitoring';
 
-const MAP_LIMIT = 500;
+const USE_MOCK = isMockMode(false);
+
+/** Jeda tiruan yang tetap menghormati pembatalan permintaan. */
+function mockDelay(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, MOCK_MAP_DELAY_MS);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException('Aborted', 'AbortError'));
+      },
+      { once: true },
+    );
+  });
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -135,6 +160,7 @@ async function getJson(path: string, signal: AbortSignal, init: RequestInit = {}
   const response = await fetchWithAuth(path, {
     ...init,
     headers,
+    cache: 'no-store',
     signal,
   });
 
@@ -151,6 +177,10 @@ async function getJson(path: string, signal: AbortSignal, init: RequestInit = {}
 }
 
 export async function getPlants(signal: AbortSignal): Promise<PlantDto[]> {
+  if (USE_MOCK) {
+    await mockDelay(signal);
+    return mockPlants;
+  }
   const payload = await getJson('/api/v1/plants', signal);
   if (!isRecord(payload) || !Array.isArray(payload.plants) || !payload.plants.every(isPlant)) {
     throw new Error('Data tanaman dari server tidak sesuai.');
@@ -159,6 +189,10 @@ export async function getPlants(signal: AbortSignal): Promise<PlantDto[]> {
 }
 
 export async function listLocations(signal: AbortSignal): Promise<MonitoringLocationDto[]> {
+  if (USE_MOCK) {
+    await mockDelay(signal);
+    return mockListLocations();
+  }
   const payload = await getJson('/api/v1/locations', signal);
   if (!isRecord(payload) || !Array.isArray(payload.locations) || !payload.locations.every(isMonitoringLocation)) {
     throw new Error('Data lokasi dari server tidak sesuai.');
@@ -170,6 +204,10 @@ export async function createLocation(
   request: CreateLocationRequestDto,
   signal: AbortSignal,
 ): Promise<MonitoringLocationDto> {
+  if (USE_MOCK) {
+    await mockDelay(signal);
+    return mockCreateLocation(request);
+  }
   const payload = await getJson('/api/v1/locations', signal, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -182,7 +220,11 @@ export async function createLocation(
 }
 
 export async function getLocationMap(signal: AbortSignal): Promise<LocationMapPointDto[]> {
-  const payload = await getJson(`/api/v1/locations/map?limit=${MAP_LIMIT}`, signal);
+  if (USE_MOCK) {
+    await mockDelay(signal);
+    return mockLocationMap();
+  }
+  const payload = await getJson(`/api/v1/locations/map?limit=${MAP_POINT_LIMIT}`, signal);
   if (!isRecord(payload) || !Array.isArray(payload.points) || !payload.points.every(isLocationMapPoint)) {
     throw new Error('Data peta dari server tidak sesuai.');
   }
@@ -195,6 +237,10 @@ export async function getLocationInspectionPage(
   offset: number,
   signal: AbortSignal,
 ): Promise<LocationInspectionPageDto> {
+  if (USE_MOCK) {
+    await mockDelay(signal);
+    return mockLocationInspectionPage(locationId, limit, offset);
+  }
   const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   const path = `/api/v1/locations/${encodeURIComponent(locationId)}/inspections?${query}`;
   const payload = await getJson(path, signal);

@@ -1,23 +1,15 @@
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  CalendarDays,
-  CheckCircle2,
-  CircleHelp,
-  Clock3,
-  Leaf,
-  MapPin,
-  TriangleAlert,
-} from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowLeft, CalendarDays, Clock3, Leaf, MapPin, Stethoscope } from 'lucide-react';
 import { routes } from '@/config/routes';
 import { copy, fillCopy } from '@/lib/copy/id';
-import { conditionFromInspection } from '@/lib/monitoring';
+import { conditionFromInspection, monitoringPresentation } from '@/lib/monitoring';
 import { formatConfidence, formatDateTime, formatNumber, formatPredictionClass } from '@/lib/format';
 import type {
   LocationInspectionDto,
   LocationInspectionPageDto,
-  LocationMapPointDto,
   MonitoringCondition,
+  MonitoringLocation,
 } from '@/types/monitoring';
 
 export type LocationPanelMode = 'detail' | 'history';
@@ -28,8 +20,9 @@ export type LocationPanelHistoryState =
   | { status: 'ready'; page: LocationInspectionPageDto };
 
 interface LocationPanelProps {
-  point: LocationMapPointDto | null;
-  hasLocations: boolean;
+  location: MonitoringLocation | null;
+  locationCount: number;
+  inspectedCount: number;
   mode: LocationPanelMode;
   historyState: LocationPanelHistoryState;
   onShowHistory: () => void;
@@ -38,45 +31,29 @@ interface LocationPanelProps {
   onPageChange: (offset: number) => void;
 }
 
-const CONDITION_STYLE: Record<MonitoringCondition, string> = {
-  healthy: 'border-status-healthy-line bg-status-healthy-soft text-status-healthy-ink',
-  sick: 'border-status-danger-line bg-status-danger-soft text-status-danger-ink',
-  uncertain: 'border-status-caution-line bg-status-caution-soft text-status-caution-ink',
-};
-
 function ConditionBadge({ condition }: { condition: MonitoringCondition | null }) {
-  const Icon =
-    condition === 'healthy'
-      ? CheckCircle2
-      : condition === 'sick'
-        ? TriangleAlert
-        : CircleHelp;
-  const label = condition ? copy.monitoring[condition] : copy.monitoring.unavailable;
+  const { label, icon: Icon, badgeClass } = monitoringPresentation(condition);
 
   return (
-    <span
-      className={`inline-flex min-h-9 items-center gap-2 rounded-pill border px-3 py-1.5 text-sm font-bold ${
-        condition ? CONDITION_STYLE[condition] : 'border-line bg-brand-50 text-ink-muted'
-      }`}
-    >
+    <span className={`inline-flex min-h-9 items-center gap-2 rounded-pill border px-3 py-1.5 text-sm font-bold ${badgeClass}`}>
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {label}
     </span>
   );
 }
 
-function resultLabel(status: string, predictedClass: string | null): string {
-  if (status === 'UNCERTAIN' && predictedClass === 'unknown') return copy.monitoring.uncertain;
-  if (status === 'SUCCESS' && predictedClass === 'healthy') return copy.monitoring.healthy;
-  if (status === 'SUCCESS' && predictedClass && predictedClass !== 'unknown') {
-    return formatPredictionClass(predictedClass);
-  }
-  return copy.monitoring.noResult;
+/** Nama penyakit untuk lokasi sakit; null bila kondisinya bukan sakit. */
+function diseaseNameOf(location: MonitoringLocation): string | null {
+  if (location.condition !== 'sick' || location.predictedClass === null) return null;
+  return formatPredictionClass(location.predictedClass);
 }
 
 function historyResultLabel(item: LocationInspectionDto): string {
   if (item.disease_info?.display_name) return item.disease_info.display_name;
-  return resultLabel(item.status, item.predicted_class || null);
+  const condition = conditionFromInspection(item.status, item.predicted_class || null);
+  if (condition === 'sick' && item.predicted_class) return formatPredictionClass(item.predicted_class);
+  if (condition !== null) return monitoringPresentation(condition).label;
+  return copy.monitoring.noResult;
 }
 
 function HistorySkeleton() {
@@ -138,8 +115,6 @@ function HistoryContent({
   onRetry: () => void;
   onPageChange: (offset: number) => void;
 }) {
-  if (state.status === 'idle' || state.status === 'loading') return <HistorySkeleton />;
-
   if (state.status === 'error') {
     return (
       <div className="rounded-item border border-status-danger-line bg-status-danger-soft p-4" role="alert">
@@ -154,6 +129,7 @@ function HistoryContent({
   }
 
   if (state.status !== 'ready') return <HistorySkeleton />;
+
   const { page } = state;
   if (page.total === 0) {
     return <p className="rounded-item bg-brand-50 p-4 text-sm text-ink-muted">{copy.monitoring.historyEmpty}</p>;
@@ -199,9 +175,147 @@ function HistoryContent({
   );
 }
 
+function DetailField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function LocationDetail({
+  location,
+  onShowHistory,
+}: {
+  location: MonitoringLocation;
+  onShowHistory: () => void;
+}) {
+  const diseaseName = diseaseNameOf(location);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className="mb-2 flex items-start gap-2 text-sm text-ink-muted">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+          <span>{copy.monitoring.detailTitle}</span>
+        </div>
+        <h3 className="break-words text-xl font-bold text-ink">{location.name}</h3>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <DetailField label={copy.monitoring.plantLabel}>
+          <p className="font-semibold text-ink">{location.plantDisplayName}</p>
+        </DetailField>
+        <DetailField label={copy.monitoring.conditionLabel}>
+          <ConditionBadge condition={location.condition} />
+        </DetailField>
+        {location.inspected ? (
+          <DetailField label={copy.monitoring.confidenceLabel}>
+            <p className="font-semibold text-ink">
+              {location.confidence === null ? copy.monitoring.noConfidence : formatConfidence(location.confidence)}
+            </p>
+          </DetailField>
+        ) : null}
+        {diseaseName !== null ? (
+          <DetailField label={copy.monitoring.diseaseLabel}>
+            <p className="break-words font-semibold text-ink">{diseaseName}</p>
+          </DetailField>
+        ) : null}
+      </div>
+
+      {location.inspected ? (
+        <>
+          <div className="flex items-start gap-2 border-t border-line pt-4 text-sm text-ink-muted">
+            <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block text-xs font-semibold">{copy.monitoring.inspectedAtLabel}</span>
+              <span className="mt-1 block font-medium text-ink">
+                {location.inspectedAt === null ? copy.monitoring.noDate : formatDateTime(location.inspectedAt)}
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onShowHistory}
+            className="btn-primary min-h-touch w-full px-4 py-3 text-sm sm:text-base"
+          >
+            <Clock3 className="h-5 w-5" aria-hidden="true" />
+            {copy.monitoring.historyAction}
+          </button>
+        </>
+      ) : (
+        <div className="space-y-3 border-t border-line pt-4">
+          <p className="text-sm leading-6 text-ink-muted">{copy.monitoring.notInspectedBody}</p>
+          <Link
+            href={routes.periksaAtLocation(location.id)}
+            className="btn-primary min-h-touch w-full px-4 py-3 text-sm sm:text-base"
+          >
+            <Stethoscope className="h-5 w-5" aria-hidden="true" />
+            {copy.monitoring.inspectHere}
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PanelEmptyState({ locationCount, inspectedCount }: { locationCount: number; inspectedCount: number }) {
+  const noLocations = locationCount === 0;
+  const noInspections = !noLocations && inspectedCount === 0;
+  const title = noLocations
+    ? copy.monitoring.emptyTitle
+    : noInspections
+      ? copy.monitoring.allUninspectedTitle
+      : copy.monitoring.detailTitle;
+  const body = noLocations
+    ? copy.monitoring.emptyBody
+    : noInspections
+      ? copy.monitoring.allUninspectedBody
+      : copy.monitoring.selectLocation;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex min-h-48 flex-col items-center justify-center rounded-item bg-brand-50 p-5 text-center">
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-pill bg-white text-brand-700 shadow-1">
+          {noLocations ? <Leaf className="h-6 w-6" aria-hidden="true" /> : <MapPin className="h-6 w-6" aria-hidden="true" />}
+        </span>
+        <h3 className="font-bold text-ink">{title}</h3>
+        <p className="mt-2 max-w-sm text-sm leading-6 text-ink-muted">{body}</p>
+      </div>
+      <HowToSteps />
+    </div>
+  );
+}
+
+const HOW_TO_STEPS = [
+  copy.monitoring.howToStepOne,
+  copy.monitoring.howToStepTwo,
+  copy.monitoring.howToStepThree,
+];
+
+function HowToSteps() {
+  return (
+    <section aria-label={copy.monitoring.howToTitle} className="rounded-item border border-line p-4">
+      <h4 className="text-xs font-bold uppercase tracking-wide text-ink-muted">{copy.monitoring.howToTitle}</h4>
+      <ol className="mt-3 space-y-2 text-sm leading-6 text-ink">
+        {HOW_TO_STEPS.map((step, index) => (
+          <li key={step} className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-brand-100 text-xs font-bold text-brand-700">
+              {formatNumber(index + 1)}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function LocationPanel({
-  point,
-  hasLocations,
+  location,
+  locationCount,
+  inspectedCount,
   mode,
   historyState,
   onShowHistory,
@@ -230,70 +344,10 @@ export function LocationPanel({
 
       {mode === 'history' ? (
         <HistoryContent state={historyState} onRetry={onRetryHistory} onPageChange={onPageChange} />
-      ) : point ? (
-        <div className="space-y-5">
-          <div>
-            <div className="mb-2 flex items-start gap-2 text-sm text-ink-muted">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
-              <span>{copy.monitoring.detailTitle}</span>
-            </div>
-            <h3 className="break-words text-xl font-bold text-ink">{point.name}</h3>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{copy.monitoring.plantLabel}</p>
-              <p className="font-semibold text-ink">{formatPredictionClass(point.plant)}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{copy.monitoring.conditionLabel}</p>
-              <ConditionBadge condition={point.condition} />
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{copy.monitoring.resultLabel}</p>
-              <p className="break-words font-semibold text-ink">
-                {resultLabel(point.status, point.predicted_class)}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{copy.monitoring.confidenceLabel}</p>
-              <p className="font-semibold text-ink">
-                {point.confidence === null ? copy.monitoring.noConfidence : formatConfidence(point.confidence)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2 border-t border-line pt-4 text-sm text-ink-muted">
-            <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block text-xs font-semibold">{copy.monitoring.inspectedAtLabel}</span>
-              <span className="mt-1 block font-medium text-ink">
-                {point.created_at ? formatDateTime(point.created_at) : copy.monitoring.noDate}
-              </span>
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onShowHistory}
-            className="btn-primary min-h-touch w-full px-4 py-3 text-sm sm:text-base"
-          >
-            <Clock3 className="h-5 w-5" aria-hidden="true" />
-            {copy.monitoring.historyAction}
-          </button>
-        </div>
+      ) : location !== null ? (
+        <LocationDetail location={location} onShowHistory={onShowHistory} />
       ) : (
-        <div className="flex min-h-48 flex-col items-center justify-center rounded-item bg-brand-50 p-5 text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-pill bg-white text-brand-700 shadow-1">
-            {hasLocations ? <MapPin className="h-6 w-6" aria-hidden="true" /> : <Leaf className="h-6 w-6" aria-hidden="true" />}
-          </span>
-          <h3 className="font-bold text-ink">
-            {hasLocations ? copy.monitoring.detailTitle : copy.monitoring.emptyTitle}
-          </h3>
-          <p className="mt-2 max-w-sm text-sm leading-6 text-ink-muted">
-            {hasLocations ? copy.monitoring.selectLocation : copy.monitoring.emptyBody}
-          </p>
-        </div>
+        <PanelEmptyState locationCount={locationCount} inspectedCount={inspectedCount} />
       )}
     </aside>
   );

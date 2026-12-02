@@ -9,6 +9,8 @@ import type { MonitoringLocationDto } from '@/types/monitoring';
 
 interface InspectionLocationPickerProps {
   plantCode: string;
+  /** Lokasi yang diminta dari peta lewat query param; diabaikan bila tidak cocok. */
+  requestedLocationId: string | null;
   selectedLocationId: string | null;
   refreshKey: number;
   selectionError: string | null;
@@ -24,6 +26,7 @@ type LocationListState =
 
 export function InspectionLocationPicker({
   plantCode,
+  requestedLocationId,
   selectedLocationId,
   refreshKey,
   selectionError,
@@ -34,12 +37,19 @@ export function InspectionLocationPicker({
   const [retryKey, setRetryKey] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [createdMessage, setCreatedMessage] = useState(false);
+  const [fromMapMessage, setFromMapMessage] = useState(false);
+  const requestedRef = useRef(requestedLocationId);
+  const requestedAppliedRef = useRef(false);
   const selectedIdRef = useRef(selectedLocationId);
   const createLocationTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     selectedIdRef.current = selectedLocationId;
   }, [selectedLocationId]);
+
+  useEffect(() => {
+    requestedRef.current = requestedLocationId;
+  }, [requestedLocationId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,6 +61,15 @@ export function InspectionLocationPicker({
         if (!active) return;
         const matching = locations.filter((location) => location.plant === plantCode);
         setListState(matching.length > 0 ? { status: 'ready', locations: matching } : { status: 'empty' });
+        const requested = requestedRef.current;
+        const requestedMatches =
+          requested !== null && matching.some((location) => location.id === requested);
+        if (requestedMatches && !requestedAppliedRef.current) {
+          requestedAppliedRef.current = true;
+          onSelect(requested);
+          setFromMapMessage(true);
+          return;
+        }
         if (selectedIdRef.current && !matching.some((location) => location.id === selectedIdRef.current)) {
           onSelect(null);
         }
@@ -77,6 +96,7 @@ export function InspectionLocationPicker({
     onSelect(location.id);
     onClearSelectionError();
     setCreatedMessage(true);
+    setFromMapMessage(false);
     setCreateOpen(false);
   }
 
@@ -110,6 +130,7 @@ export function InspectionLocationPicker({
             onSelect(event.target.value || null);
             onClearSelectionError();
             setCreatedMessage(false);
+            setFromMapMessage(false);
           }}
           className="glass-2 min-h-touch w-full rounded-item px-3 text-base text-ink"
         >
@@ -131,6 +152,11 @@ export function InspectionLocationPicker({
       {selectionError ? (
         <p className="rounded-item border border-status-danger-line bg-status-danger-soft px-3 py-2 text-sm text-status-danger-ink" role="alert">
           {selectionError}
+        </p>
+      ) : null}
+      {fromMapMessage ? (
+        <p className="text-sm font-medium text-status-healthy-ink" role="status">
+          {copy.periksa.locationPicker.fromMap}
         </p>
       ) : null}
       {createdMessage ? (

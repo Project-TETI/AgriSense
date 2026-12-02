@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { DEFAULT_PLANT_CODE, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
+import { readLocationIdParam } from '@/lib/monitoring';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { submitInspection } from '@/services/inspection';
 import { InspectionError, type InspectionErrorKind, type InspectionResult } from '@/types/inspection';
@@ -30,6 +31,7 @@ export function PeriksaFlow() {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const [locationRefreshKey, setLocationRefreshKey] = useState(0);
   const [locationSelectionError, setLocationSelectionError] = useState<string | null>(null);
+  const [requestedLocationId, setRequestedLocationId] = useState<string | null>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -37,6 +39,10 @@ export function PeriksaFlow() {
   const mountedRef = useRef(true);
 
   const isResult = stage === 'result' && result !== null;
+
+  useEffect(() => {
+    setRequestedLocationId(readLocationIdParam(window.location.search));
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -184,6 +190,7 @@ export function PeriksaFlow() {
                 locationPicker={
                   <InspectionLocationPicker
                     plantCode={DEFAULT_PLANT_CODE}
+                    requestedLocationId={requestedLocationId}
                     selectedLocationId={selectedLocationId}
                     refreshKey={locationRefreshKey}
                     selectionError={locationSelectionError}

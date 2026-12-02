@@ -50,7 +50,7 @@ export async function submitInspection(
   signal: AbortSignal,
   locationId?: string | null,
 ): Promise<InspectionResult> {
-  if (USE_MOCK && !locationId) return submitMock(signal);
+  if (USE_MOCK) return submitMock(signal);
 
   const body = new FormData();
   body.append('plant', DEFAULT_PLANT_CODE);
