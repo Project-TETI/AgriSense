@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { AlertTriangle, CircleCheck, RotateCcw, Clock } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { mainNav } from '@/config/nav';
 import { formatFileSize } from '@/lib/format';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
 import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
+import { DetectionImagePreview } from '@/components/periksa/DetectionImagePreview';
 import type { InspectionResult } from '@/types/inspection';
 
 interface ResultViewProps {
@@ -23,7 +23,6 @@ const historyHref = mainNav.find((item) => item.id === 'history')?.href ?? '/';
 
 export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: ResultViewProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
-  const info = result.outcome === 'diseased' ? result.info : undefined;
   const imageSrc =
     result.imageUrl && result.imageUrl !== failedImageUrl ? result.imageUrl : previewUrl;
 
@@ -46,26 +45,24 @@ export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: 
       </div>
 
       <div className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
-        <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-card bg-brand-100">
-          <Image
-            src={imageSrc}
-            alt={copy.periksa.preview.alt}
-            fill
-            unoptimized
-            className="object-cover"
-            onError={() => {
-              if (result.imageUrl) setFailedImageUrl(result.imageUrl);
-            }}
-          />
-        </span>
+        <DetectionImagePreview
+          src={imageSrc}
+          alt={copy.periksa.preview.alt}
+          detections={result.detections}
+          imageWidth={result.metadata?.imageWidth}
+          imageHeight={result.metadata?.imageHeight}
+          onError={() => {
+            if (result.imageUrl) setFailedImageUrl(result.imageUrl);
+          }}
+        />
         <p className="truncate text-sm text-ink-muted">
           {fileName} &middot; {formatFileSize(fileSize)}
         </p>
       </div>
 
-      {info ? (
+      {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
         <div className="xl:col-span-7 xl:col-start-6 xl:row-start-2">
-          <DiseaseInfoCard info={info} />
+          <DiseaseInfoCard diseases={result.detectedDiseases} />
         </div>
       ) : null}
 

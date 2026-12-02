@@ -1,3 +1,5 @@
+import type { DetectedDiseaseDto, DetectionBoxDto } from '@/types/inspection';
+
 export type MonitoringCondition = 'healthy' | 'sick' | 'uncertain';
 
 export interface PlantDto {
@@ -33,28 +35,21 @@ export interface LocationMapPointDto {
   latitude: number;
   longitude: number;
   status: string;
-  predicted_class: string | null;
-  confidence: number | null;
   created_at: string;
   condition: MonitoringCondition | null;
+  detected_classes: string[];
 }
 
 export interface LocationInspectionDto {
   inspection_id: string;
   plant: string;
   plant_display_name: string;
-  predicted_class: string;
-  confidence_score: number;
   status: string;
-  disease_info: {
-    class_name: string;
-    display_name: string;
-    cause: string;
-    description: string;
-    symptoms: string | null;
-    recommendation: string;
-  } | null;
-  catalog_available: boolean | null;
+  condition: string;
+  detected_diseases: DetectedDiseaseDto[];
+  detections: DetectionBoxDto[];
+  is_blurry?: boolean | null;
+  blur_score?: number | null;
   image_url: string;
   location_id: string | null;
   latitude: number | null;
@@ -83,8 +78,7 @@ export interface MonitoringLocation {
   inspected: boolean;
   latestInspectionId: string | null;
   inspectionStatus: string | null;
-  predictedClass: string | null;
-  confidence: number | null;
+  detectedClasses: string[];
   inspectedAt: string | null;
 }
 

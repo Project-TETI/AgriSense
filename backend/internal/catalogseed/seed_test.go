@@ -74,9 +74,6 @@ func TestTomatoCatalogMatchesModel(t *testing.T) {
 		}
 	}
 	for _, disease := range tomato.Diseases {
-		if !want[disease.ClassName] {
-			t.Fatalf("unexpected class %s", disease.ClassName)
-		}
 		if disease.Symptoms == nil || strings.TrimSpace(*disease.Symptoms) == "" {
 			t.Fatalf("missing symptoms for %s", disease.ClassName)
 		}

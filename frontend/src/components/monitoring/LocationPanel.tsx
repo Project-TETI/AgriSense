@@ -44,14 +44,17 @@ function ConditionBadge({ condition }: { condition: MonitoringCondition | null }
 
 /** Nama penyakit untuk lokasi sakit; null bila kondisinya bukan sakit. */
 function diseaseNameOf(location: MonitoringLocation): string | null {
-  if (location.condition !== 'sick' || location.predictedClass === null) return null;
-  return formatPredictionClass(location.predictedClass);
+  if (location.condition !== 'sick' || location.detectedClasses.length === 0) return null;
+  return location.detectedClasses.map(formatPredictionClass).join(', ');
 }
 
 function historyResultLabel(item: LocationInspectionDto): string {
-  if (item.disease_info?.display_name) return item.disease_info.display_name;
-  const condition = conditionFromInspection(item.status, item.predicted_class || null);
-  if (condition === 'sick' && item.predicted_class) return formatPredictionClass(item.predicted_class);
+  if (item.detected_diseases.length > 0) {
+    return item.detected_diseases
+      .map((d) => d.display_name || formatPredictionClass(d.class_name))
+      .join(', ');
+  }
+  const condition = conditionFromInspection(item.status, false);
   if (condition !== null) return monitoringPresentation(condition).label;
   return copy.monitoring.noResult;
 }
@@ -73,8 +76,14 @@ function HistorySkeleton() {
 }
 
 function HistoryRow({ item }: { item: LocationInspectionDto }) {
-  const condition = conditionFromInspection(item.status, item.predicted_class || null);
+  const condition = conditionFromInspection(item.status, item.detected_diseases.length > 0);
   const plant = item.plant_display_name || formatPredictionClass(item.plant);
+  const maxConfidence =
+    item.detected_diseases.length > 0
+      ? Math.max(...item.detected_diseases.map((d) => d.max_confidence))
+      : item.detections.length > 0
+        ? Math.max(...item.detections.map((d) => d.confidence))
+        : null;
 
   return (
     <li>
@@ -98,9 +107,11 @@ function HistoryRow({ item }: { item: LocationInspectionDto }) {
             </span>
           </span>
         </span>
-        <span className="hidden shrink-0 text-xs font-semibold text-ink-muted sm:block">
-          {formatConfidence(item.confidence_score)}
-        </span>
+        {maxConfidence !== null ? (
+          <span className="hidden shrink-0 text-xs font-semibold text-ink-muted sm:block">
+            {formatConfidence(maxConfidence)}
+          </span>
+        ) : null}
       </Link>
     </li>
   );
@@ -210,13 +221,6 @@ function LocationDetail({
         <DetailField label={copy.monitoring.conditionLabel}>
           <ConditionBadge condition={location.condition} />
         </DetailField>
-        {location.inspected ? (
-          <DetailField label={copy.monitoring.confidenceLabel}>
-            <p className="font-semibold text-ink">
-              {location.confidence === null ? copy.monitoring.noConfidence : formatConfidence(location.confidence)}
-            </p>
-          </DetailField>
-        ) : null}
         {diseaseName !== null ? (
           <DetailField label={copy.monitoring.diseaseLabel}>
             <p className="break-words font-semibold text-ink">{diseaseName}</p>

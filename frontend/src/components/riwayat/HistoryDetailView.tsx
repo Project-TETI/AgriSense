@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Leaf } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { routes } from '@/config/routes';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { formatHistoryDateTime } from '@/lib/format';
@@ -12,6 +11,7 @@ import { toDashboardInspection } from '@/services/mappers/dashboard';
 import { toInspectionResult } from '@/services/mappers/inspection';
 import { getInspectionDetail } from '@/services/dashboard-client';
 import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
+import { DetectionImagePreview } from '@/components/periksa/DetectionImagePreview';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
 import { HistoryError } from '@/components/riwayat/HistoryNotice';
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
@@ -87,39 +87,41 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
 
   const result = toInspectionResult(detail);
   const inspection = toDashboardInspection(detail, API_BASE_URL);
-  const info = result.outcome === 'diseased' ? result.info : undefined;
 
   return (
     <div className="space-y-5">
       {backLink}
       <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
-        <div className="xl:col-span-7 xl:col-start-6 xl:row-start-1">
+        <div className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1">
           <ResultStatusCard result={result} onRetry={() => router.push(routes.periksa)} />
+          {result.metadata?.isBlurry ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-card border border-status-warn-line bg-status-warn-soft px-4 py-3 text-sm text-status-warn-ink"
+            >
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <p>
+                <strong>Foto terdeteksi agak buram.</strong> Hasil analisis tetap ditampilkan, namun untuk akurasi terbaik disarankan mengambil ulang foto yang lebih fokus.
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <section className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
-          <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-card bg-brand-100">
-            {inspection.imageUrl && !imageFailed ? (
-              <Image
-                src={inspection.imageUrl}
-                alt={fillCopy(copy.riwayat.photoAlt, { plant: result.plantName })}
-                fill
-                unoptimized
-                className="object-cover"
-                onError={() => setImageFailed(true)}
-              />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center">
-                <Leaf className="h-10 w-10 text-brand-400" aria-hidden="true" />
-              </span>
-            )}
-          </span>
+          <DetectionImagePreview
+            src={inspection.imageUrl && !imageFailed ? inspection.imageUrl : undefined}
+            alt={fillCopy(copy.riwayat.photoAlt, { plant: result.plantName })}
+            detections={result.detections}
+            imageWidth={result.metadata?.imageWidth}
+            imageHeight={result.metadata?.imageHeight}
+            onError={() => setImageFailed(true)}
+          />
           <p className="text-sm text-ink-muted">{formatHistoryDateTime(detail.created_at)}</p>
         </section>
 
-        {info ? (
+        {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
           <div className="xl:col-span-7 xl:col-start-6 xl:row-start-2">
-            <DiseaseInfoCard info={info} />
+            <DiseaseInfoCard diseases={result.detectedDiseases} />
           </div>
         ) : null}
       </div>
