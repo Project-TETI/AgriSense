@@ -1,6 +1,7 @@
 import { copy } from '@/lib/copy/id';
 
 const LOCALE = 'id-ID';
+const TIME_ZONE = 'Asia/Jakarta';
 
 export type GreetingKey = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -20,24 +21,37 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(LOCALE).format(value);
 }
 
+export function formatPredictionClass(className: string): string {
+  return className
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 /** Terima 0–1, tampilkan sebagai persen bulat. */
+export function confidencePercent(score: number): number {
+  return Math.round(Math.min(Math.max(score, 0), 1) * 100);
+}
+
+export function formatConfidencePercent(percent: number): string {
+  return `${formatNumber(percent)}%`;
+}
+
 export function formatConfidence(score: number): string {
-  const clamped = Math.min(Math.max(score, 0), 1);
-  return new Intl.NumberFormat(LOCALE, {
-    style: 'percent',
-    maximumFractionDigits: 0,
-  }).format(clamped);
+  return formatConfidencePercent(confidencePercent(score));
 }
 
 export function formatDateTime(isoDate: string): string {
   const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return '';
+  if (Number.isNaN(parsed.getTime())) return '-';
   return new Intl.DateTimeFormat(LOCALE, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: TIME_ZONE,
   }).format(parsed);
 }
 

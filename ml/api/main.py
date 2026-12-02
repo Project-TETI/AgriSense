@@ -5,9 +5,9 @@ from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from .predictor import InvalidPlantError, ModelUnavailableError, model_service
-from .schemas import HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
-from .validator import validate_image_upload
+from .predictor import InvalidPlantError, ModelUnavailableError, NotLeafError, model_service
+from .schemas import DetectLeafResponse, HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
+from .validator import read_image_upload, validate_image_upload
 
 
 @asynccontextmanager
@@ -57,11 +57,13 @@ async def predict_leaf_disease(
     file: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
     plant: str = Form("tomato", description="Plant type: e.g. 'tomato', 'rice', 'maize'"),
 ):
-    image_bytes = await validate_image_upload(file)
+    image_bytes, blur_meta = await validate_image_upload(file)
     try:
-        class_name, confidence, status = await run_in_threadpool(
+        class_name, confidence, status, leaf_meta = await run_in_threadpool(
             model_service.predict, image_bytes, plant=plant
         )
+    except NotLeafError as e:
+        raise MLAPIError(422, "NOT_LEAF", str(e)) from e
     except InvalidPlantError as e:
         raise MLAPIError(400, "INVALID_PLANT", str(e)) from e
     except ModelUnavailableError as e:
@@ -69,9 +71,35 @@ async def predict_leaf_disease(
     except ValueError as e:
         raise MLAPIError(400, "INVALID_INPUT", str(e)) from e
 
+    metadata = dict(blur_meta)
+    if leaf_meta:
+        metadata["leaf_bbox"] = leaf_meta["bbox"]
+        metadata["leaf_confidence"] = leaf_meta["confidence"]
+
     return PredictResponse(
         plant=plant.lower().strip(),
         class_name=class_name,
         confidence_score=confidence,
         status=status,
+        metadata=metadata,
+    )
+
+
+@app.post("/api/v1/ml/detect-leaf", response_model=DetectLeafResponse, tags=["Inference"])
+async def detect_leaf_frame(
+    file: UploadFile = File(..., description="Camera viewfinder frame (JPEG/PNG)"),
+):
+    image_bytes = await read_image_upload(file)
+    try:
+        leaf_meta = await run_in_threadpool(model_service.detect_leaf, image_bytes)
+    except ModelUnavailableError as e:
+        raise MLAPIError(503, "MODEL_UNAVAILABLE", str(e)) from e
+
+    if not leaf_meta:
+        return DetectLeafResponse(detected=False)
+
+    return DetectLeafResponse(
+        detected=True,
+        bbox=leaf_meta["bbox"],
+        confidence=leaf_meta["confidence"],
     )

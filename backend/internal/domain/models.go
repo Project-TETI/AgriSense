@@ -16,6 +16,7 @@ type User struct {
 	UpdatedAt     time.Time      `gorm:"not null" json:"updated_at"`
 	RefreshTokens []RefreshToken `gorm:"foreignKey:UserID" json:"-"`
 	Inspections   []Inspection   `gorm:"foreignKey:UserID" json:"-"`
+	Locations     []Location     `gorm:"foreignKey:UserID" json:"-"`
 }
 
 func (u *User) BeforeCreate(tx *gorm.DB) (err error) {
@@ -50,11 +51,32 @@ type Plant struct {
 	CreatedAt   time.Time    `gorm:"not null" json:"created_at"`
 	Diseases    []Disease    `gorm:"foreignKey:PlantID" json:"diseases,omitempty"`
 	Inspections []Inspection `gorm:"foreignKey:PlantID" json:"-"`
+	Locations   []Location   `gorm:"foreignKey:PlantID" json:"-"`
 }
 
 func (p *Plant) BeforeCreate(tx *gorm.DB) (err error) {
 	if p.ID == uuid.Nil {
 		p.ID = uuid.New()
+	}
+	return
+}
+
+type Location struct {
+	ID          uuid.UUID    `gorm:"type:uuid;primaryKey" json:"id"`
+	UserID      uuid.UUID    `gorm:"type:uuid;not null;index:idx_locations_user_id" json:"-"`
+	PlantID     uuid.UUID    `gorm:"type:uuid;not null;index:idx_locations_plant_id" json:"-"`
+	Name        string       `gorm:"type:varchar(100);not null" json:"name"`
+	Latitude    float64      `gorm:"not null;check:chk_locations_latitude_range,latitude >= -90 AND latitude <= 90" json:"latitude"`
+	Longitude   float64      `gorm:"not null;check:chk_locations_longitude_range,longitude >= -180 AND longitude <= 180" json:"longitude"`
+	CreatedAt   time.Time    `gorm:"not null" json:"created_at"`
+	User        User         `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE;" json:"-"`
+	Plant       Plant        `gorm:"foreignKey:PlantID;constraint:OnDelete:RESTRICT;" json:"-"`
+	Inspections []Inspection `gorm:"foreignKey:LocationID" json:"-"`
+}
+
+func (l *Location) BeforeCreate(tx *gorm.DB) (err error) {
+	if l.ID == uuid.Nil {
+		l.ID = uuid.New()
 	}
 	return
 }
@@ -82,6 +104,7 @@ type Inspection struct {
 	ID              uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
 	UserID          uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
 	PlantID         uuid.UUID  `gorm:"type:uuid;not null;index" json:"plant_id"`
+	LocationID      *uuid.UUID `gorm:"type:uuid;index:idx_inspections_location_id" json:"-"`
 	DiseaseID       *uuid.UUID `gorm:"type:uuid;index" json:"disease_id,omitempty"`
 	ImageURL        string     `gorm:"type:text;not null" json:"image_url"`
 	PredictedClass  *string    `gorm:"type:varchar(150)" json:"predicted_class,omitempty"`
@@ -92,6 +115,7 @@ type Inspection struct {
 	CreatedAt       time.Time  `gorm:"not null;index" json:"created_at"`
 	User            User       `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE;" json:"user,omitempty"`
 	Plant           Plant      `gorm:"foreignKey:PlantID;" json:"plant,omitempty"`
+	Location        *Location  `gorm:"foreignKey:LocationID;constraint:OnDelete:SET NULL;" json:"-"`
 	Disease         *Disease   `gorm:"foreignKey:DiseaseID;" json:"disease,omitempty"`
 }
 

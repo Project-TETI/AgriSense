@@ -27,13 +27,13 @@ import (
 type Handler struct {
 	db        *gorm.DB
 	ml        *MLClient
-	storage   *Storage
+	storage   ObjectStorage
 	diseases  service.DiseaseService
 	jwtSecret string
 	now       func() time.Time
 }
 
-func NewHandler(db *gorm.DB, ml *MLClient, storage *Storage, diseases service.DiseaseService, jwtSecret string) *Handler {
+func NewHandler(db *gorm.DB, ml *MLClient, storage ObjectStorage, diseases service.DiseaseService, jwtSecret string) *Handler {
 	return &Handler{
 		db:        db,
 		ml:        ml,
@@ -46,6 +46,66 @@ func NewHandler(db *gorm.DB, ml *MLClient, storage *Storage, diseases service.Di
 
 func fail(c *gin.Context, status int, code, message string) {
 	c.JSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
+}
+
+func parseOptionalLocationID(values map[string][]string) (*uuid.UUID, bool) {
+	rawIDs, exists := values["location_id"]
+	if !exists {
+		return nil, true
+	}
+	if len(rawIDs) != 1 || rawIDs[0] == "" {
+		return nil, false
+	}
+	locationID, err := uuid.Parse(rawIDs[0])
+	if err != nil {
+		return nil, false
+	}
+	return &locationID, true
+}
+
+
+// DetectLeaf forwards a lightweight camera viewfinder frame to the ML leaf detector.
+func (h *Handler) DetectLeaf(c *gin.Context) {
+	if _, err := middleware.GetCurrentUserID(c); err != nil {
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
+		return
+	}
+	file, err := c.FormFile("image")
+	if err != nil {
+		fail(c, 400, "INVALID_IMAGE", "Foto daun wajib diunggah")
+		return
+	}
+	if file.Size > MaxImageSize {
+		fail(c, 413, "FILE_TOO_LARGE", "Ukuran file maksimal 5 MB")
+		return
+	}
+	src, err := file.Open()
+	if err != nil {
+		fail(c, 400, "INVALID_IMAGE", "File gambar tidak dapat dibaca")
+		return
+	}
+	defer src.Close()
+	data, err := io.ReadAll(io.LimitReader(src, MaxImageSize+1))
+	if err != nil || len(data) == 0 || len(data) > MaxImageSize {
+		fail(c, 400, "INVALID_IMAGE", "File gambar tidak valid")
+		return
+	}
+	ct := http.DetectContentType(data)
+	if ct != "image/jpeg" && ct != "image/png" {
+		fail(c, 400, "INVALID_IMAGE", "Format gambar harus JPEG atau PNG")
+		return
+	}
+	det, err := h.ml.DetectLeaf(c.Request.Context(), ct, data)
+	if err != nil {
+		var mlErr *MLError
+		if errors.As(err, &mlErr) {
+			fail(c, mlErr.Status, mlErr.Code, "Deteksi daun gagal")
+			return
+		}
+		fail(c, 503, "ML_UNAVAILABLE", "Layanan ML tidak tersedia")
+		return
+	}
+	c.JSON(http.StatusOK, det)
 }
 
 func (h *Handler) Create(c *gin.Context) {
@@ -76,6 +136,11 @@ func (h *Handler) Create(c *gin.Context) {
 	lat, lng, coordCode, coordMsg := parseOptionalCoordinates(form.Value)
 	if coordCode != "" {
 		fail(c, 400, coordCode, coordMsg)
+		return
+	}
+	locationID, ok := parseOptionalLocationID(form.Value)
+	if !ok {
+		fail(c, 400, "INVALID_LOCATION", "ID lokasi tidak valid")
 		return
 	}
 	plantName := form.Value["plant"][0]
@@ -117,6 +182,24 @@ func (h *Handler) Create(c *gin.Context) {
 		fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
 		return
 	}
+	if locationID != nil {
+		var location domain.Location
+		locationErr := h.db.WithContext(c.Request.Context()).
+			Where("id = ? AND user_id = ?", *locationID, userID).
+			First(&location).Error
+		if errors.Is(locationErr, gorm.ErrRecordNotFound) {
+			fail(c, 404, "LOCATION_NOT_FOUND", "Lokasi tidak ditemukan")
+			return
+		}
+		if locationErr != nil {
+			fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan internal")
+			return
+		}
+		if location.PlantID != plant.ID {
+			fail(c, 400, "LOCATION_PLANT_MISMATCH", "Tanaman lokasi tidak sesuai dengan pemeriksaan")
+			return
+		}
+	}
 	prediction, err := h.ml.Predict(c.Request.Context(), plantName, "image/"+format, data)
 	if err != nil {
 		var mlErr *MLError
@@ -144,18 +227,15 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 	key := uuid.NewString() + "." + format
 	if err := h.storage.Put(c.Request.Context(), key, "image/"+format, data); err != nil {
-		// shortcut: a lost Azure upload response may leave an orphan; add reconciliation before production.
-		if h.storage.container != nil {
-			log.Printf("inspection upload may need reconciliation for key=%s", key)
-		}
+		log.Printf("inspection upload failed for key=%s", key)
 		fail(c, 503, "STORAGE_UNAVAILABLE", "Penyimpanan foto tidak tersedia")
 		return
 	}
-	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
+	inspection := domain.Inspection{UserID: userID, PlantID: plant.ID, LocationID: locationID, ImageURL: key, PredictedClass: &prediction.ClassName, ConfidenceScore: prediction.Confidence, Status: prediction.Status, Latitude: lat, Longitude: lng}
 	if disease != nil {
 		inspection.DiseaseID = &disease.ID
 	}
-	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Disease").Create(&inspection).Error; err != nil {
+	if err := h.db.WithContext(c.Request.Context()).Omit("User", "Plant", "Disease", "Location").Create(&inspection).Error; err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23")) {
 			h.cleanup(key)
@@ -168,7 +248,9 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 	inspection.Plant = plant
 	inspection.Disease = disease
-	c.JSON(http.StatusCreated, toInspectionItem(inspection, h.jwtSecret, h.now()))
+	item := toInspectionItem(inspection, h.jwtSecret, h.now())
+	item.Metadata = prediction.Metadata
+	c.JSON(http.StatusCreated, item)
 }
 
 var summaryDayKeys = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}

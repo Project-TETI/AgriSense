@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { routes } from '@/config/routes';
 import { logout as requestLogout } from '@/services/auth';
+import { useAuth } from '@/components/auth/AuthProvider';
 
 export interface UseLogoutResult {
   logout: () => Promise<void>;
@@ -15,21 +14,21 @@ export interface UseLogoutResult {
 export function useLogout(onSuccess?: () => void): UseLogoutResult {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
-  const router = useRouter();
+  const { setUser } = useAuth();
 
   const logout = useCallback(async () => {
     setPending(true);
     setError(false);
     try {
       await requestLogout();
+      setUser(null);
       onSuccess?.();
-      router.push(routes.login);
     } catch {
       setError(true);
     } finally {
       setPending(false);
     }
-  }, [onSuccess, router]);
+  }, [onSuccess, setUser]);
 
   return { logout, pending, error };
 }

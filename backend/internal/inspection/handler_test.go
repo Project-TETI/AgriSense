@@ -63,10 +63,42 @@ func isolatedDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Inspection{}); err != nil {
+	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Location{}, &domain.Inspection{}); err != nil {
 		t.Fatal(err)
 	}
 	return db
+}
+
+func TestParseOptionalLocationID(t *testing.T) {
+	locationID := uuid.New()
+	for _, tc := range []struct {
+		name   string
+		values map[string][]string
+		want   *uuid.UUID
+		valid  bool
+	}{
+		{name: "omitted", values: map[string][]string{}, valid: true},
+		{name: "valid UUID", values: map[string][]string{"location_id": {locationID.String()}}, want: &locationID, valid: true},
+		{name: "empty", values: map[string][]string{"location_id": {""}}},
+		{name: "duplicate", values: map[string][]string{"location_id": {locationID.String(), locationID.String()}}},
+		{name: "malformed", values: map[string][]string{"location_id": {"not-a-uuid"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, valid := parseOptionalLocationID(tc.values)
+			if valid != tc.valid {
+				t.Fatalf("valid: got %t want %t", valid, tc.valid)
+			}
+			if tc.want == nil {
+				if got != nil {
+					t.Fatalf("location ID: got %v want nil", got)
+				}
+				return
+			}
+			if got == nil || *got != *tc.want {
+				t.Fatalf("location ID: got %v want %v", got, *tc.want)
+			}
+		})
+	}
 }
 
 func TestInspectionFlow(t *testing.T) {
@@ -75,8 +107,17 @@ func TestInspectionFlow(t *testing.T) {
 	user := domain.User{Name: "Test", Email: "test@example.com", PasswordHash: "test"}
 	other := domain.User{Name: "Other", Email: "other@example.com", PasswordHash: "test"}
 	plant := domain.Plant{Name: "tomato", DisplayName: "Tomat"}
-	for _, item := range []any{&user, &other, &plant} {
+	otherPlant := domain.Plant{Name: "rice", DisplayName: "Padi"}
+	for _, item := range []any{&user, &other, &plant, &otherPlant} {
 		if err := db.Create(item).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	ownerLocation := domain.Location{UserID: user.ID, PlantID: plant.ID, Name: "Bedeng Pemilik", Latitude: -7.77, Longitude: 110.37}
+	otherLocation := domain.Location{UserID: other.ID, PlantID: plant.ID, Name: "Bedeng Pengguna Lain", Latitude: -7.78, Longitude: 110.38}
+	mismatchedPlantLocation := domain.Location{UserID: user.ID, PlantID: otherPlant.ID, Name: "Bedeng Padi", Latitude: -7.79, Longitude: 110.39}
+	for _, location := range []*domain.Location{&ownerLocation, &otherLocation, &mismatchedPlantLocation} {
+		if err := db.Create(location).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -141,10 +182,16 @@ func TestInspectionFlow(t *testing.T) {
 	if err := png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
 		t.Fatal(err)
 	}
-	request := func(token, plant string, data []byte) *httptest.ResponseRecorder {
+	request := func(token, plant string, data []byte, locationIDs ...string) *httptest.ResponseRecorder {
 		var body bytes.Buffer
 		w := multipart.NewWriter(&body)
 		_ = w.WriteField("plant", plant)
+		if len(locationIDs) > 1 {
+			t.Fatal("request accepts at most one location ID")
+		}
+		if len(locationIDs) == 1 {
+			_ = w.WriteField("location_id", locationIDs[0])
+		}
 		file, err := w.CreateFormFile("file", "leaf.png")
 		if err != nil {
 			t.Fatal(err)
@@ -167,30 +214,63 @@ func TestInspectionFlow(t *testing.T) {
 		plant  string
 		data   []byte
 		status int
-	}{{"bad-plant", img.Bytes(), 400}, {"rice", img.Bytes(), 400}, {"tomato", []byte("not an image"), 400}, {"tomato", make([]byte, MaxImageSize+1), 413}} {
+	}{{"bad-plant", img.Bytes(), 400}, {"cassava", img.Bytes(), 400}, {"tomato", []byte("not an image"), 400}, {"tomato", make([]byte, MaxImageSize+1), 413}} {
 		before := mlCalls
 		if got := request(token, tc.plant, tc.data); got.Code != tc.status || mlCalls != before {
 			t.Fatalf("invalid request: %d %s", got.Code, got.Body.String())
 		}
+	}
+	for _, tc := range []struct {
+		name       string
+		locationID string
+		status     int
+	}{
+		{name: "location owned by another user", locationID: otherLocation.ID.String(), status: 404},
+		{name: "unknown location", locationID: uuid.NewString(), status: 404},
+		{name: "plant mismatch", locationID: mismatchedPlantLocation.ID.String(), status: 400},
+		{name: "invalid location UUID", locationID: "not-a-uuid", status: 400},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := mlCalls
+			got := request(token, "tomato", img.Bytes(), tc.locationID)
+			if got.Code != tc.status || mlCalls != before {
+				t.Fatalf("invalid location: status %d body %s; ML calls %d, want unchanged at %d", got.Code, got.Body.String(), mlCalls, before)
+			}
+		})
 	}
 	got := request(token, "tomato", img.Bytes())
 	if got.Code != 201 {
 		t.Fatalf("success: %d %s", got.Code, got.Body.String())
 	}
 	var result struct {
-		ID       uuid.UUID `json:"inspection_id"`
-		ImageURL string    `json:"image_url"`
-		Catalog  *bool     `json:"catalog_available"`
-		Disease  *struct {
+		ID         uuid.UUID       `json:"inspection_id"`
+		LocationID json.RawMessage `json:"location_id"`
+		ImageURL   string          `json:"image_url"`
+		Catalog    *bool           `json:"catalog_available"`
+		Disease    *struct {
 			ClassName string `json:"class_name"`
 		} `json:"disease_info"`
 	}
-	if err := json.Unmarshal(got.Body.Bytes(), &result); err != nil || result.ID == uuid.Nil || result.Disease == nil || result.Disease.ClassName != "early_blight" || result.Catalog == nil || !*result.Catalog {
+	if err := json.Unmarshal(got.Body.Bytes(), &result); err != nil || result.ID == uuid.Nil || !bytes.Equal(result.LocationID, []byte("null")) || result.Disease == nil || result.Disease.ClassName != "early_blight" || result.Catalog == nil || !*result.Catalog {
 		t.Fatalf("response %s: %v", got.Body.String(), err)
 	}
 	var record domain.Inspection
-	if err := db.First(&record, "id = ?", result.ID).Error; err != nil || record.UserID != user.ID || record.DiseaseID == nil || *record.DiseaseID != disease.ID {
+	if err := db.First(&record, "id = ?", result.ID).Error; err != nil || record.UserID != user.ID || record.LocationID != nil || record.DiseaseID == nil || *record.DiseaseID != disease.ID {
 		t.Fatalf("record %+v %v", record, err)
+	}
+	linked := request(token, "tomato", img.Bytes(), ownerLocation.ID.String())
+	var linkedResult struct {
+		InspectionID uuid.UUID  `json:"inspection_id"`
+		LocationID   *uuid.UUID `json:"location_id"`
+	}
+	if linked.Code != http.StatusCreated || json.Unmarshal(linked.Body.Bytes(), &linkedResult) != nil ||
+		linkedResult.LocationID == nil || *linkedResult.LocationID != ownerLocation.ID {
+		t.Fatalf("linked inspection response: %d %s", linked.Code, linked.Body.String())
+	}
+	var linkedRecord domain.Inspection
+	if err := db.First(&linkedRecord, "id = ?", linkedResult.InspectionID).Error; err != nil ||
+		linkedRecord.LocationID == nil || *linkedRecord.LocationID != ownerLocation.ID {
+		t.Fatalf("linked inspection record: %+v %v", linkedRecord, err)
 	}
 	for _, tc := range []struct {
 		token  string

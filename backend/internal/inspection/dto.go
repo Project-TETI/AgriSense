@@ -26,10 +26,12 @@ type InspectionItem struct {
 	DiseaseInfo      *DiseaseInfoDTO `json:"disease_info"`
 	CatalogAvailable *bool           `json:"catalog_available"`
 	ImageURL         string          `json:"image_url"`
+	LocationID       *uuid.UUID      `json:"location_id"`
 	Latitude         *float64        `json:"latitude"`
 	Longitude        *float64        `json:"longitude"`
 	CreatedAt        time.Time       `json:"created_at"`
 	Message          string          `json:"message,omitempty"`
+	Metadata         map[string]any  `json:"metadata,omitempty"`
 }
 
 type WeeklyActivityDTO struct {
@@ -84,6 +86,7 @@ func toInspectionItem(row domain.Inspection, jwtSecret string, now time.Time) In
 		DiseaseInfo:      toDiseaseInfoDTO(row.Disease),
 		CatalogAvailable: catalogAvailable,
 		ImageURL:         signImageURL(row.ID, row.UserID, jwtSecret, now),
+		LocationID:       row.LocationID,
 		Latitude:         row.Latitude,
 		Longitude:        row.Longitude,
 		CreatedAt:        row.CreatedAt,

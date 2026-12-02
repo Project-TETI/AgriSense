@@ -1,24 +1,20 @@
-import { diseaseLabelOf, presentationOf, toneOf } from '@/lib/inspection-status';
-import type { HistoryItem, HistoryStatus, Inspection } from '@/types/inspection';
+import { copy } from '@/lib/copy/id';
+import type { DashboardInspection, HistoryItem } from '@/types/inspection';
 
-/** Foto yang ditolak tetap muncul di riwayat sebagai hasil yang belum pasti. */
-const STATUS_OF_TONE: Record<ReturnType<typeof toneOf>, HistoryStatus> = {
-  healthy: 'healthy',
-  sick: 'diseased',
-  uncertain: 'uncertain',
-  neutral: 'uncertain',
-};
-
-/** Ubah kontrak backend /api/v1/inspections menjadi baris riwayat. */
-export function toHistoryItem(inspection: Inspection): HistoryItem {
-  const presentation = presentationOf(inspection);
+/** Ubah data pemeriksaan backend menjadi baris riwayat. */
+export function toHistoryItem(inspection: DashboardInspection): HistoryItem {
   return {
     id: inspection.id,
-    plantName: inspection.crop_name,
-    resultName: diseaseLabelOf(inspection) ?? presentation.label,
-    status: STATUS_OF_TONE[toneOf(inspection)],
-    confidencePercent: Math.round(Math.min(Math.max(inspection.confidence_score, 0), 1) * 100),
-    createdAt: inspection.created_at,
-    thumbnailUrl: inspection.thumbnail_url || undefined,
+    plantName: inspection.plantName,
+    resultName:
+      inspection.status === 'healthy'
+        ? copy.status.healthy
+        : inspection.status === 'uncertain'
+          ? copy.status.uncertain
+          : inspection.resultName,
+    status: inspection.status,
+    confidencePercent: Math.round(Math.min(Math.max(inspection.confidenceScore, 0), 1) * 100),
+    createdAt: inspection.createdAt,
+    thumbnailUrl: inspection.imageUrl || undefined,
   };
 }

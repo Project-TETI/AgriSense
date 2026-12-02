@@ -1,20 +1,12 @@
+import { recentInspections, summarizeInspections } from '@/lib/dashboard';
+import { copy } from '@/lib/copy/id';
 import type {
+  DashboardInspection,
   DashboardSummary,
-  DashboardUser,
   DiseaseGuide,
   FieldCondition,
-  Inspection,
+  HistoryStatus,
 } from '@/types/inspection';
-
-/** Tanggal mock dibuat relatif terhadap hari ini agar riwayat selalu terasa baru. */
-function daysAgo(days: number, hour: number, minute: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  date.setHours(hour, minute, 0, 0);
-  return date.toISOString();
-}
-
-export const mockUser: DashboardUser = { name: 'Setyanto' };
 
 export const mockFieldCondition: FieldCondition = {
   temperatureCelsius: 29,
@@ -22,63 +14,60 @@ export const mockFieldCondition: FieldCondition = {
   conditionKey: 'cloudy',
 };
 
-export const mockSummary: DashboardSummary = {
-  totalInspections: 128,
-  healthyCount: 96,
-  needsActionCount: 32,
-  weeklyActivity: [
-    { dayKey: 'mon', count: 12 },
-    { dayKey: 'tue', count: 18 },
-    { dayKey: 'wed', count: 24 },
-    { dayKey: 'thu', count: 20 },
-    { dayKey: 'fri', count: 28 },
-    { dayKey: 'sat', count: 16 },
-    { dayKey: 'sun', count: 10 },
-  ],
-};
+interface MockInspectionSeed {
+  /** Selisih hari dari hari ini; 0 berarti hari ini. */
+  dayOffset: number;
+  hour: number;
+  plantName: string;
+  resultName: string;
+  status: HistoryStatus;
+  confidenceScore: number;
+  imageUrl: string;
+}
 
-export const mockInspections: Inspection[] = [
-  {
-    id: 'insp-1041',
-    crop_name: 'Tomat Cherry',
-    status: 'SUCCESS',
-    predicted_class: 'tomato_early_blight',
-    confidence_score: 0.94,
-    created_at: daysAgo(0, 14, 32),
-    thumbnail_url: '/images/bercak-daun.jpg',
-    disease_info: { display_name: 'Bercak daun', severity_level: 'MEDIUM' },
-  },
-  {
-    id: 'insp-1040',
-    crop_name: 'Cabai Rawit',
-    status: 'SUCCESS',
-    predicted_class: 'chili_healthy',
-    confidence_score: 0.98,
-    created_at: daysAgo(1, 9, 17),
-    thumbnail_url: '/images/embun-tepung.jpg',
-    disease_info: { display_name: 'Daun sehat', severity_level: 'NONE' },
-  },
-  {
-    id: 'insp-1039',
-    crop_name: 'Padi Ciherang',
-    status: 'SUCCESS',
-    predicted_class: 'rice_bacterial_blight',
-    confidence_score: 0.89,
-    created_at: daysAgo(2, 16, 45),
-    thumbnail_url: '/images/hawar-daun.jpg',
-    disease_info: { display_name: 'Hawar daun bakteri', severity_level: 'HIGH' },
-  },
-  {
-    id: 'insp-1038',
-    crop_name: 'Tomat Cherry',
-    status: 'UNCERTAIN',
-    predicted_class: 'unknown',
-    confidence_score: 0.41,
-    created_at: daysAgo(3, 7, 5),
-    thumbnail_url: '/images/bercak-daun.jpg',
-    disease_info: null,
-  },
+const MOCK_INSPECTION_SEEDS: readonly MockInspectionSeed[] = [
+  { dayOffset: 0, hour: 9, plantName: 'Tomat', resultName: copy.status.healthy, status: 'healthy', confidenceScore: 0.94, imageUrl: '/images/contoh-daun-baik.png' },
+  { dayOffset: 0, hour: 15, plantName: 'Cabai', resultName: 'Bercak daun', status: 'diseased', confidenceScore: 0.88, imageUrl: '/images/bercak-daun.jpg' },
+  { dayOffset: 1, hour: 8, plantName: 'Tomat', resultName: 'Embun tepung', status: 'diseased', confidenceScore: 0.82, imageUrl: '/images/embun-tepung.jpg' },
+  { dayOffset: 1, hour: 16, plantName: 'Padi', resultName: copy.status.uncertain, status: 'uncertain', confidenceScore: 0.41, imageUrl: '/images/contoh-daun-kurang-baik.png' },
+  { dayOffset: 2, hour: 10, plantName: 'Padi', resultName: 'Hawar daun', status: 'diseased', confidenceScore: 0.9, imageUrl: '/images/hawar-daun.jpg' },
+  { dayOffset: 3, hour: 7, plantName: 'Tomat', resultName: copy.status.healthy, status: 'healthy', confidenceScore: 0.96, imageUrl: '/images/contoh-daun-baik.png' },
+  { dayOffset: 3, hour: 13, plantName: 'Cabai', resultName: copy.status.healthy, status: 'healthy', confidenceScore: 0.91, imageUrl: '/images/contoh-daun-baik.png' },
+  { dayOffset: 4, hour: 11, plantName: 'Cabai', resultName: copy.status.uncertain, status: 'uncertain', confidenceScore: 0.38, imageUrl: '/images/contoh-daun-kurang-baik.png' },
+  { dayOffset: 5, hour: 9, plantName: 'Padi', resultName: copy.status.healthy, status: 'healthy', confidenceScore: 0.93, imageUrl: '/images/contoh-daun-baik.png' },
+  { dayOffset: 6, hour: 14, plantName: 'Tomat', resultName: 'Bercak daun', status: 'diseased', confidenceScore: 0.85, imageUrl: '/images/bercak-daun.jpg' },
 ];
+
+function seedCreatedAt(seed: MockInspectionSeed, today: Date): string {
+  const created = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - seed.dayOffset,
+    seed.hour,
+  );
+  return created.toISOString();
+}
+
+/** Satu-satunya sumber data beranda mode contoh; semua angka diturunkan dari daftar ini. */
+export function mockDashboardInspections(today: Date): DashboardInspection[] {
+  return MOCK_INSPECTION_SEEDS.map((seed, index) => ({
+    id: `contoh-pemeriksaan-${index + 1}`,
+    plantName: seed.plantName,
+    resultName: seed.resultName,
+    status: seed.status,
+    confidenceScore: seed.confidenceScore,
+    createdAt: seedCreatedAt(seed, today),
+    imageUrl: seed.imageUrl,
+  }));
+}
+
+export function mockDashboardSummary(today: Date): DashboardSummary {
+  return summarizeInspections(mockDashboardInspections(today), today);
+}
+
+export function mockRecentInspections(today: Date, limit: number): DashboardInspection[] {
+  return recentInspections(mockDashboardInspections(today), limit);
+}
 
 export const mockDiseaseGuides: DiseaseGuide[] = [
   {

@@ -44,6 +44,7 @@ func InitDB() (*gorm.DB, error) {
 		&domain.RefreshToken{},
 		&domain.Plant{},
 		&domain.Disease{},
+		&domain.Location{},
 		&domain.Inspection{},
 	)
 

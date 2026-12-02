@@ -44,7 +44,7 @@ class ModelAvailabilityTest(unittest.TestCase):
             self.assertEqual(service.class_names["tomato"], ["healthy"])
 
     def test_missing_weights_return_service_unavailable(self):
-        with patch("ml.api.main.validate_image_upload", new_callable=AsyncMock, return_value=b"image"), patch(
+        with patch("ml.api.main.validate_image_upload", new_callable=AsyncMock, return_value=(b"image", {"is_blurry": False, "blur_score": 100.0})), patch(
             "ml.api.main.model_service.predict", side_effect=ModelUnavailableError("Model weights unavailable")
         ):
             with self.assertRaises(HTTPException) as raised:

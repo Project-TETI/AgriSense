@@ -1,9 +1,21 @@
+/** Nama query param yang membawa lokasi terpilih ke halaman Periksa. */
+export const PERIKSA_LOCATION_PARAM = 'lokasi';
+
 /** Satu sumber alamat halaman aplikasi. */
 export const routes = {
   home: '/',
   login: '/login',
+  register: '/registrasi',
   periksa: '/periksa',
   riwayat: '/riwayat',
-  /** Detail satu pemeriksaan. Halaman dibuat menyusul. */
+  monitoring: '/peta-monitoring',
+  /** Periksa dengan satu lokasi sudah terpilih. */
+  periksaAtLocation: (locationId: string) =>
+    `/periksa?${PERIKSA_LOCATION_PARAM}=${encodeURIComponent(locationId)}`,
+  /** Detail satu pemeriksaan. */
   riwayatDetail: (id: string) => `/riwayat/${encodeURIComponent(id)}`,
+  penyakit: '/penyakit',
+  penyakitDetail: (plant: string, className: string) =>
+    `/penyakit/${encodeURIComponent(plant)}/${encodeURIComponent(className)}`,
+  help: '/bantuan',
 } as const;

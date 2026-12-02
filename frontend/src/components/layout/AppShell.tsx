@@ -6,19 +6,20 @@ import { SidebarNav } from '@/components/layout/SidebarNav';
 import { MobileTopBar } from '@/components/layout/MobileTopBar';
 import { MobileDrawer } from '@/components/layout/MobileDrawer';
 import { readSidebarState, writeSidebarState } from '@/lib/sidebar-state';
+import { useAuth } from '@/components/auth/AuthProvider';
 
 interface AppShellProps {
   activeId: string;
-  userName: string;
   children: ReactNode;
 }
 
-export function AppShell({ activeId, userName, children }: AppShellProps) {
+export function AppShell({ activeId, children }: AppShellProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const drawerId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const { user } = useAuth();
 
   useEffect(() => {
     setIsOpen(readSidebarState());
@@ -65,7 +66,7 @@ export function AppShell({ activeId, userName, children }: AppShellProps) {
         id={drawerId}
         open={isDrawerOpen}
         activeId={activeId}
-        userName={userName}
+        userName={user?.name ?? ''}
         onClose={closeDrawer}
       />
     </>

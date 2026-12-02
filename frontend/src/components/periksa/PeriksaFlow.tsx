@@ -1,40 +1,59 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { upload } from '@/config/upload';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { DEFAULT_PLANT_CODE, PLANT_OPTIONS, upload } from '@/config/upload';
 import { copy } from '@/lib/copy/id';
+import { readLocationIdParam } from '@/lib/monitoring';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { submitInspection } from '@/services/inspection';
 import { InspectionError, type InspectionErrorKind, type InspectionResult } from '@/types/inspection';
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { StepIndicator, type StepNumber } from '@/components/periksa/StepIndicator';
 import { UploadDropzone } from '@/components/periksa/UploadDropzone';
+import { CameraModal } from '@/components/periksa/CameraModal';
 import { PhotoPreview } from '@/components/periksa/PhotoPreview';
+import { InspectionLocationPicker } from '@/components/periksa/InspectionLocationPicker';
 import { PhotoTips } from '@/components/periksa/PhotoTips';
 import { CheckingState } from '@/components/periksa/CheckingState';
 import { ResultView } from '@/components/periksa/ResultView';
 import { FailureDialog, isResendFailure } from '@/components/periksa/FailureDialog';
-
-interface PeriksaFlowProps {
-  userName: string;
-}
 
 type Stage = 'pick' | 'checking' | 'result' | 'failed';
 
 const STEP_OF: Record<Stage, StepNumber> = { pick: 1, checking: 2, result: 3, failed: 1 };
 const INLINE_KINDS: InspectionErrorKind[] = ['size', 'format'];
 
-export function PeriksaFlow({ userName }: PeriksaFlowProps) {
+export function PeriksaFlow() {
   const { file, previewUrl, error, select, clear } = usePhotoPicker();
   const [stage, setStage] = useState<Stage>('pick');
   const [result, setResult] = useState<InspectionResult | null>(null);
   const [failure, setFailure] = useState<InspectionErrorKind | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const [locationRefreshKey, setLocationRefreshKey] = useState(0);
+  const [locationSelectionError, setLocationSelectionError] = useState<string | null>(null);
+  const [requestedLocationId, setRequestedLocationId] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [selectedPlant, setSelectedPlant] = useState<string>(DEFAULT_PLANT_CODE);
   const pickRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const submitInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const isResult = stage === 'result' && result !== null;
+
+  useEffect(() => {
+    setRequestedLocationId(readLocationIdParam(window.location.search));
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
     select(event.target.files?.[0] ?? null);
@@ -51,23 +70,61 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
     setFailure(null);
     setResult(null);
     setStage('pick');
+    setSelectedLocationId(null);
+    setLocationSelectionError(null);
     clear();
   }
 
+  const selectLocation = useCallback((locationId: string | null) => {
+    setSelectedLocationId(locationId);
+  }, []);
+
   async function submit(target: File) {
+    if (submitInFlightRef.current) return;
+
     const controller = new AbortController();
+    submitInFlightRef.current = true;
     abortRef.current = controller;
     setFailure(null);
     setStage('checking');
     try {
-      setResult(await submitInspection(target, controller.signal));
+      const submitted = await submitInspection(
+        target,
+        controller.signal,
+        selectedPlant,
+        selectedLocationId,
+      );
+      if (!mountedRef.current) return;
+      if (controller.signal.aborted) {
+        setStage('pick');
+        return;
+      }
+      setResult(submitted);
       setStage('result');
     } catch (cause) {
+      if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setStage('pick');
         return;
       }
       const kind = cause instanceof InspectionError ? cause.kind : 'service';
+      if (
+        kind === 'invalid_location' ||
+        kind === 'location_not_found' ||
+        kind === 'location_plant_mismatch'
+      ) {
+        setSelectedLocationId(null);
+        setLocationRefreshKey((value) => value + 1);
+        setLocationSelectionError(
+          kind === 'invalid_location'
+            ? copy.periksa.locationErrors.invalid
+            : kind === 'location_not_found'
+              ? copy.periksa.locationErrors.notFound
+              : copy.periksa.locationErrors.plantMismatch,
+        );
+        setStage('pick');
+        return;
+      }
       if (INLINE_KINDS.includes(kind)) {
         clear();
         setStage('pick');
@@ -75,6 +132,9 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
       }
       setFailure(kind);
       setStage('failed');
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      submitInFlightRef.current = false;
     }
   }
 
@@ -98,7 +158,7 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
           </p>
         </div>
         <span className="hidden lg:block">
-          <ProfileMenu userName={userName} />
+          <ProfileMenu />
         </span>
       </header>
 
@@ -122,7 +182,7 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
       ) : (
         <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
           <div
-            className="glass-1 min-h-panel rounded-card p-4 md:p-5 xl:col-span-7"
+            className="glass-1 flex min-h-panel flex-col gap-4 rounded-card p-4 md:p-5 xl:col-span-7"
             onDragOver={(event) => {
               event.preventDefault();
               setIsDragging(true);
@@ -130,22 +190,64 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
             onDragLeave={() => setIsDragging(false)}
             onDrop={onDrop}
           >
-            {file && previewUrl ? (
-              <PhotoPreview
-                previewUrl={previewUrl}
-                fileName={file.name}
-                fileSize={file.size}
-                onContinue={() => void submit(file)}
-                onChange={clear}
-              />
-            ) : (
-              <UploadDropzone
-                error={error}
-                isDragging={isDragging}
-                onPick={() => pickRef.current?.click()}
-                onCapture={() => captureRef.current?.click()}
-              />
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <span className="text-sm font-semibold text-ink">Jenis Tanaman</span>
+              <div role="radiogroup" aria-label="Pilih jenis tanaman" className="flex flex-wrap gap-2">
+                {PLANT_OPTIONS.map((plant) => {
+                  const selected = selectedPlant === plant.code;
+                  return (
+                    <button
+                      key={plant.code}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={!plant.available}
+                      onClick={() => setSelectedPlant(plant.code)}
+                      className={`h-9 rounded-pill px-4 text-sm font-semibold transition-colors ${
+                        !plant.available
+                          ? 'cursor-not-allowed border border-line bg-brand-50/50 text-ink-muted opacity-60'
+                          : selected
+                            ? 'bg-brand-700 text-white shadow-sm'
+                            : 'border border-line bg-white text-ink hover:bg-brand-50'
+                      }`}
+                    >
+                      {plant.label}
+                      {!plant.available ? ' (Segera)' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1">
+              {file && previewUrl ? (
+                <PhotoPreview
+                  previewUrl={previewUrl}
+                  fileName={file.name}
+                  fileSize={file.size}
+                  locationPicker={
+                    <InspectionLocationPicker
+                      plantCode={selectedPlant}
+                      requestedLocationId={requestedLocationId}
+                      selectedLocationId={selectedLocationId}
+                      refreshKey={locationRefreshKey}
+                      selectionError={locationSelectionError}
+                      onSelect={selectLocation}
+                      onClearSelectionError={() => setLocationSelectionError(null)}
+                    />
+                  }
+                  onContinue={() => void submit(file)}
+                  onChange={clear}
+                />
+              ) : (
+                <UploadDropzone
+                  error={error}
+                  isDragging={isDragging}
+                  onPick={() => pickRef.current?.click()}
+                  onCapture={() => setCameraOpen(true)}
+                />
+              )}
+            </div>
           </div>
 
           <div className="xl:col-span-5">
@@ -157,6 +259,12 @@ export function PeriksaFlow({ userName }: PeriksaFlowProps) {
       {stage === 'failed' && failure ? (
         <FailureDialog kind={failure} previewUrl={previewUrl} onAction={onFailureAction} />
       ) : null}
+
+      <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
 
       <input ref={pickRef} type="file" accept={upload.accept} onChange={onInputChange} className="hidden" />
       <input

@@ -4,8 +4,6 @@ import { useMemo } from 'react';
 import type { HistorySortValue } from '@/config/history';
 import { groupByDate } from '@/lib/history-groups';
 import { HistoryRow } from '@/components/riwayat/HistoryRow';
-import { SkeletonRegion } from '@/components/ui/Skeleton';
-import { HistoryRowSkeleton } from '@/components/riwayat/HistoryRowSkeleton';
 import type { HistoryItem } from '@/types/inspection';
 
 interface HistoryListProps {
@@ -13,13 +11,10 @@ interface HistoryListProps {
   sort: HistorySortValue;
   /** Baris baru pertama setelah "Tampilkan lebih banyak". */
   focusId: string | null;
-  /** Jumlah kartu rangka yang menyusul di bawah daftar saat baris baru sedang diambil. */
-  pendingRows: number;
 }
 
-export function HistoryList({ items, sort, focusId, pendingRows }: HistoryListProps) {
+export function HistoryList({ items, sort, focusId }: HistoryListProps) {
   const groups = useMemo(() => groupByDate(items, new Date(), sort), [items, sort]);
-  const pending = Array.from({ length: pendingRows }, (_, index) => index);
 
   return (
     <div className="space-y-5">
@@ -38,16 +33,6 @@ export function HistoryList({ items, sort, focusId, pendingRows }: HistoryListPr
           </ul>
         </section>
       ))}
-
-      {pending.length > 0 ? (
-        <SkeletonRegion>
-          <ul className="space-y-3">
-            {pending.map((row) => (
-              <HistoryRowSkeleton key={row} />
-            ))}
-          </ul>
-        </SkeletonRegion>
-      ) : null}
     </div>
   );
 }

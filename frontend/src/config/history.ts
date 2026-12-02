@@ -4,11 +4,8 @@ import type { HistoryCounts, HistoryStatus } from '@/types/inspection';
 /** Jumlah baris yang ditambahkan setiap kali "Tampilkan lebih banyak" ditekan. */
 export const HISTORY_PAGE_SIZE = 6;
 
-/** Batas pengambilan dari backend; penyaringan dan penghitungan dilakukan di sisi klien. */
-export const HISTORY_FETCH_LIMIT = 100;
-
-/** Jumlah kartu rangka yang muncul saat menambah baris. */
-export const HISTORY_APPEND_SKELETON_ROWS = 3;
+/** Batas maksimum daftar per permintaan sesuai handler backend. */
+export const HISTORY_API_PAGE_SIZE = 50;
 
 /** Nilai ?status= pada URL. */
 export type HistoryFilterValue = 'semua' | 'sakit' | 'sehat' | 'belum-pasti';

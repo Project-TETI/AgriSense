@@ -1,134 +1,111 @@
 package inspection
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
-	"time"
 )
 
 const MaxImageSize = 5 << 20
 
+// ObjectStorage abstracts inspection photo persistence across local disk and cloud object stores.
+type ObjectStorage interface {
+	Put(ctx context.Context, key, contentType string, data []byte) error
+	Get(ctx context.Context, key string) ([]byte, error)
+	Delete(ctx context.Context, key string) error
+}
+
+// Storage stores inspection images on the local filesystem.
 type Storage struct {
-	dir       string
-	container *url.URL
-	client    *http.Client
+	dir string
 }
 
-func NewStorage(dir, containerURL string) (*Storage, error) {
-	s := &Storage{dir: dir, client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	if containerURL == "" {
-		if dir == "" {
-			return nil, errors.New("inspection storage directory is required")
-		}
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			return nil, err
-		}
-		info, err := os.Stat(dir)
-		if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
-			return nil, errors.New("inspection storage directory must be private")
-		}
-		return s, nil
+// NewStorageFromEnv selects the storage backend from STORAGE_PROVIDER ("local", "azure", or "gcs").
+// When unset: dev defaults to local, while release auto-detects Azure Blob, then GCS.
+func NewStorageFromEnv() (ObjectStorage, error) {
+	provider := strings.ToLower(strings.TrimSpace(os.Getenv("STORAGE_PROVIDER")))
+	dir := os.Getenv("INSPECTION_STORAGE_DIR")
+	if dir == "" {
+		dir = "data/inspections"
 	}
-	u, err := url.Parse(containerURL)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" || u.Query().Get("sig") == "" {
-		return nil, errors.New("invalid Azure container SAS URL")
+	containerURL := os.Getenv("AZURE_BLOB_CONTAINER_SAS_URL")
+
+	switch provider {
+	case "local":
+		return NewStorage(dir, "")
+	case "azure":
+		if containerURL == "" {
+			return nil, errors.New("AZURE_BLOB_CONTAINER_SAS_URL is required when STORAGE_PROVIDER=azure")
+		}
+		return NewAzureStorage(containerURL)
+	case "gcs":
+		return NewGCSStorage(os.Getenv("GCS_BUCKET_NAME"))
+	case "":
+		if containerURL != "" {
+			return NewAzureStorage(containerURL)
+		}
+		if gcsBucket := strings.TrimSpace(os.Getenv("GCS_BUCKET_NAME")); gcsBucket != "" {
+			return NewGCSStorage(gcsBucket)
+		}
+		if os.Getenv("GIN_MODE") == "release" {
+			return nil, errors.New("cloud storage is required in release mode (set AZURE_BLOB_CONTAINER_SAS_URL, GCS_BUCKET_NAME, or STORAGE_PROVIDER=local)")
+		}
+		return NewStorage(dir, "")
+	default:
+		return nil, fmt.Errorf("unsupported STORAGE_PROVIDER: %s", provider)
 	}
-	s.container = u
-	return s, nil
 }
 
-func (s *Storage) blobURL(key string) string {
-	u := *s.container
-	u.Path = strings.TrimRight(u.Path, "/") + "/" + key
-	return u.String()
+func NewStorage(dir, _ string) (*Storage, error) {
+	if dir == "" {
+		return nil, errors.New("inspection storage directory is required")
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return nil, errors.New("inspection storage path must be a directory")
+	}
+	// Windows tidak punya izin Unix (selalu 0777), jadi cek ini hanya berlaku di Linux/Mac.
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
+		return nil, errors.New("inspection storage directory must be private")
+	}
+	return &Storage{dir: dir}, nil
 }
 
-func (s *Storage) Put(ctx context.Context, key, contentType string, data []byte) error {
-	if s.container == nil {
-		f, err := os.OpenFile(filepath.Join(s.dir, key), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-		if err != nil {
-			return err
-		}
-		_, writeErr := f.Write(data)
-		closeErr := f.Close()
-		if writeErr != nil || closeErr != nil {
-			_ = os.Remove(filepath.Join(s.dir, key))
-			return errors.Join(writeErr, closeErr)
-		}
-		return nil
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, s.blobURL(key), bytes.NewReader(data))
+func (s *Storage) Put(_ context.Context, key, _ string, data []byte) error {
+	f, err := os.OpenFile(filepath.Join(s.dir, key), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		return errors.New("cannot create storage request")
+		return err
 	}
-	req.Header.Set("x-ms-blob-type", "BlockBlob")
-	req.Header.Set("x-ms-version", "2023-11-03")
-	req.Header.Set("If-None-Match", "*")
-	req.Header.Set("Content-Type", contentType)
-	return s.do(req)
+	_, writeErr := f.Write(data)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(filepath.Join(s.dir, key))
+		return errors.Join(writeErr, closeErr)
+	}
+	return nil
 }
 
-func (s *Storage) Delete(ctx context.Context, key string) error {
-	if s.container == nil {
-		return os.Remove(filepath.Join(s.dir, key))
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, s.blobURL(key), nil)
-	if err != nil {
-		return errors.New("cannot create storage request")
-	}
-	req.Header.Set("x-ms-version", "2023-11-03")
-	return s.do(req)
+func (s *Storage) Delete(_ context.Context, key string) error {
+	return os.Remove(filepath.Join(s.dir, key))
 }
 
-func (s *Storage) Get(ctx context.Context, key string) ([]byte, error) {
-	if s.container == nil {
-		file, err := os.Open(filepath.Join(s.dir, key))
-		if err != nil {
-			return nil, err
-		}
-		defer file.Close()
-		data, err := io.ReadAll(io.LimitReader(file, MaxImageSize+1))
-		if err != nil || len(data) > MaxImageSize {
-			return nil, errors.New("storage response invalid")
-		}
-		return data, nil
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.blobURL(key), nil)
+func (s *Storage) Get(_ context.Context, key string) ([]byte, error) {
+	file, err := os.Open(filepath.Join(s.dir, key))
 	if err != nil {
-		return nil, errors.New("cannot create storage request")
+		return nil, err
 	}
-	req.Header.Set("x-ms-version", "2023-11-03")
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return nil, errors.New("storage request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("storage returned status %d", resp.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxImageSize+1))
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, MaxImageSize+1))
 	if err != nil || len(data) > MaxImageSize {
 		return nil, errors.New("storage response invalid")
 	}
 	return data, nil
-}
-
-func (s *Storage) do(req *http.Request) error {
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return errors.New("storage request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("storage returned status %d", resp.StatusCode)
-	}
-	return nil
 }

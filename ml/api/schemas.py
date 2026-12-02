@@ -1,4 +1,4 @@
-from typing import List
+from typing import Any, Dict, List, Optional
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
@@ -23,6 +23,13 @@ class PredictResponse(BaseModel):
     class_name: str = Field(..., description="Detected disease class name or 'unknown'")
     confidence_score: float = Field(..., description="Probability confidence score (0.0 - 1.0)")
     status: str = Field(..., description="Inference status: 'SUCCESS' or 'UNCERTAIN'")
+    metadata: Optional[Dict[str, Any]] = Field(default=None, description="Blur warning and leaf bounding box metadata")
+
+
+class DetectLeafResponse(BaseModel):
+    detected: bool = Field(..., description="Whether a leaf was detected in the frame")
+    bbox: Optional[List[int]] = Field(default=None, description="Detected leaf bounding box [x1, y1, x2, y2]")
+    confidence: Optional[float] = Field(default=None, description="Leaf detection confidence (0.0 - 1.0)")
 
 
 class SupportedPlantsResponse(BaseModel):

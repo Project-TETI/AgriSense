@@ -17,6 +17,7 @@ if str(ML_ROOT) not in sys.path:
     sys.path.append(str(ML_ROOT))
 
 from model.model import LeafClassifier
+from .leaf_detector import LeafDetector
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -31,6 +32,10 @@ class ModelUnavailableError(Exception):
 
 
 class InvalidPlantError(ValueError):
+    pass
+
+
+class NotLeafError(Exception):
     pass
 
 
@@ -118,6 +123,7 @@ class MultiModelService:
         self.configs: Dict[str, PlantConfig] = {}
         self.transforms: Dict[str, T.Compose] = {}
         self.transform = _build_transform(DEFAULT_IMAGE_SIZE)
+        self.leaf_detector = LeafDetector(self.weights_dir / "leaf" / "yolox_nano_leaf.onnx")
         self._lock = threading.Lock()
 
     def get_available_plants(self) -> List[str]:
@@ -182,16 +188,35 @@ class MultiModelService:
             return True
 
     def load_all_available_models(self):
+        if self.leaf_detector.load():
+            print(f"[INFO] Loaded ONNX leaf detector from: {self.leaf_detector.model_path}")
         plants = self.get_available_plants()
         print(f"[INFO] Found plant weight folders: {plants}")
         for p in plants:
             self.load_plant_model(p)
 
-    def predict(self, image_bytes: bytes, plant: str) -> Tuple[str, float, str]:
+    def detect_leaf(self, image_bytes: bytes):
+        if self.leaf_detector.session is None:
+            self.leaf_detector.load()
+        if self.leaf_detector.session is None:
+            raise ModelUnavailableError("Leaf detector model is unavailable")
+        return self.leaf_detector.detect(image_bytes)
+
+    def predict(self, image_bytes: bytes, plant: str) -> Tuple[str, float, str, object]:
         plant_key = validate_plant_code(plant)
 
         if plant_key not in self.models:
             self.load_plant_model(plant_key)
+
+        leaf_meta = None
+        if self.leaf_detector.session is None:
+            self.leaf_detector.load()
+        if self.leaf_detector.session is not None:
+            leaf_meta = self.leaf_detector.detect(image_bytes)
+            if leaf_meta is None:
+                raise NotLeafError(
+                    "Image does not appear to contain a plant leaf. Please capture a clear photo of a leaf."
+                )
 
         model = self.models[plant_key]
         classes = self.class_names[plant_key]
@@ -209,10 +234,10 @@ class MultiModelService:
         confidence = round(float(conf.item()), 4)
 
         if confidence < cfg.confidence_threshold:
-            return "unknown", confidence, "UNCERTAIN"
+            return "unknown", confidence, "UNCERTAIN", leaf_meta
 
         predicted_class = classes[pred_idx.item()]
-        return predicted_class, confidence, "SUCCESS"
+        return predicted_class, confidence, "SUCCESS", leaf_meta
 
 
 model_service = MultiModelService()

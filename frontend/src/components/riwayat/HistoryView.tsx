@@ -1,9 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  HISTORY_APPEND_SKELETON_ROWS,
   HISTORY_PAGE_SIZE,
   historyDefaults,
   parseHistorySort,
@@ -14,14 +13,12 @@ import {
 } from '@/config/history';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { formatNumber } from '@/lib/format';
-import { listHistory, parseHistoryDemo } from '@/services/history';
+import { listHistory, pageHistory } from '@/services/history';
 import { HistoryControls } from '@/components/riwayat/HistoryControls';
 import { HistoryList } from '@/components/riwayat/HistoryList';
 import { HistorySkeleton } from '@/components/riwayat/HistorySkeleton';
 import { HistoryEmpty, HistoryError, HistoryNoResults } from '@/components/riwayat/HistoryNotice';
-import type { HistoryPage } from '@/types/inspection';
-
-type Phase = 'loading' | 'appending' | 'ready' | 'error';
+import type { HistoryItem } from '@/types/inspection';
 
 export function HistoryView() {
   const searchParams = useSearchParams();
@@ -31,52 +28,52 @@ export function HistoryView() {
   const status = parseHistoryStatus(searchParams.get('status'));
   const sort = parseHistorySort(searchParams.get('urut'));
   const shown = parseHistoryShown(searchParams.get('tampil'));
-  const demo = parseHistoryDemo(searchParams.get('demo'));
 
-  const [page, setPage] = useState<HistoryPage | null>(null);
-  const [phase, setPhase] = useState<Phase>('loading');
+  const [items, setItems] = useState<HistoryItem[] | null>(null);
+  const [hasError, setHasError] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  /** Dipakai untuk membedakan muat awal dari penambahan baris, tanpa ikut memicu efek. */
-  const pageRef = useRef<HistoryPage | null>(null);
-  const listKeyRef = useRef<string | null>(null);
   const appendFromRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const listKey = `${status}|${sort}|${demo ?? ''}|${reloadKey}`;
-    const isAppend = listKeyRef.current === listKey && pageRef.current !== null;
-    listKeyRef.current = listKey;
-
-    if (!isAppend) {
-      pageRef.current = null;
-      setPage(null);
-      setFocusId(null);
-      appendFromRef.current = null;
-    }
-    setPhase(isAppend ? 'appending' : 'loading');
-
+    const controller = new AbortController();
     let active = true;
-    listHistory({ status, sort, limit: shown, offset: 0, demo })
+    setItems(null);
+    setFocusId(null);
+    appendFromRef.current = null;
+    setHasError(false);
+
+    listHistory(controller.signal)
       .then((next) => {
         if (!active) return;
-        pageRef.current = next;
-        setPage(next);
-        setPhase('ready');
-        const from = appendFromRef.current;
-        appendFromRef.current = null;
-        setFocusId(from === null ? null : (next.items[from]?.id ?? null));
+        setItems(next);
       })
       .catch(() => {
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         appendFromRef.current = null;
-        setPhase('error');
+        setHasError(true);
       });
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [status, sort, shown, demo, reloadKey]);
+  }, [reloadKey]);
+
+  const page = useMemo(
+    () =>
+      items === null
+        ? null
+        : pageHistory(items, { status, sort, limit: shown, offset: 0 }),
+    [items, status, sort, shown],
+  );
+
+  useEffect(() => {
+    if (page === null || appendFromRef.current === null) return;
+    setFocusId(page.items[appendFromRef.current]?.id ?? null);
+    appendFromRef.current = null;
+  }, [page]);
 
   const updateParams = useCallback(
     (changes: Record<string, string | null>) => {
@@ -106,15 +103,14 @@ export function HistoryView() {
   );
 
   const onShowMore = useCallback(() => {
-    appendFromRef.current = pageRef.current?.items.length ?? null;
+    appendFromRef.current = page?.items.length ?? null;
     updateParams({ tampil: String(shown + HISTORY_PAGE_SIZE) });
-  }, [shown, updateParams]);
+  }, [page, shown, updateParams]);
 
-  if (phase === 'error') return <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />;
+  if (hasError) return <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />;
   if (page === null) return <HistorySkeleton />;
   if (page.total === 0 && status === historyDefaults.status) return <HistoryEmpty />;
 
-  const isAppending = phase === 'appending';
   const hasMore = page.items.length < page.total;
   const shownLabel = fillCopy(copy.riwayat.shown, {
     shown: formatNumber(page.items.length),
@@ -139,7 +135,6 @@ export function HistoryView() {
             items={page.items}
             sort={sort}
             focusId={focusId}
-            pendingRows={isAppending ? HISTORY_APPEND_SKELETON_ROWS : 0}
           />
 
           <div className="flex flex-col items-center gap-2">
@@ -147,8 +142,7 @@ export function HistoryView() {
               <button
                 type="button"
                 onClick={onShowMore}
-                disabled={isAppending}
-                className="btn-secondary h-control w-full max-w-xs px-6 text-base disabled:opacity-60"
+                className="btn-secondary h-control w-full max-w-xs px-6 text-base"
               >
                 {copy.riwayat.more}
               </button>

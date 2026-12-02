@@ -50,19 +50,12 @@ func main() {
 	if err != nil {
 		log.Fatal("Invalid ML service configuration")
 	}
-	storageDir := os.Getenv("INSPECTION_STORAGE_DIR")
-	if storageDir == "" {
-		storageDir = "data/inspections"
-	}
-	containerURL := os.Getenv("AZURE_BLOB_CONTAINER_SAS_URL")
-	if os.Getenv("GIN_MODE") == "release" && containerURL == "" {
-		log.Fatal("Azure Blob storage is required in release mode")
-	}
-	storage, err := inspection.NewStorage(storageDir, containerURL)
+	storage, err := inspection.NewStorageFromEnv()
 	if err != nil {
-		log.Fatal("Invalid inspection storage configuration")
+		log.Fatalf("Invalid inspection storage configuration: %v", err)
 	}
 	inspectionHandler := inspection.NewHandler(db, mlClient, storage, diseaseService, authConfig.JWTSecret)
+	locationHandler := inspection.NewLocationHandler(db)
 
 	userRepo := repository.NewUserRepository(db)
 	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
@@ -87,12 +80,17 @@ func main() {
 		apiV1.GET("/diseases", diseaseHandler.GetDiseases)
 		apiV1.GET("/plants/:plant_name/diseases/:class_name", diseaseHandler.GetDiseaseByPlantAndClass)
 		apiV1.POST("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), inspectionHandler.Create)
+		apiV1.POST("/inspections/detect-leaf", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.DetectLeaf)
 		apiV1.GET("/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.List)
 		apiV1.GET("/inspections/summary", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Summary)
 		apiV1.GET("/inspections/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Map)
 		apiV1.GET("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Get)
 		apiV1.DELETE("/inspections/:id", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.Delete)
 		apiV1.GET("/inspections/:id/image", inspectionHandler.Image)
+		apiV1.POST("/locations", middleware.AuthMiddleware(authConfig.JWTSecret), middleware.AuthRateLimit(20, time.Minute), locationHandler.Create)
+		apiV1.GET("/locations", middleware.AuthMiddleware(authConfig.JWTSecret), locationHandler.List)
+		apiV1.GET("/locations/map", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.LocationMap)
+		apiV1.GET("/locations/:id/inspections", middleware.AuthMiddleware(authConfig.JWTSecret), inspectionHandler.LocationInspections)
 	}
 
 	port := os.Getenv("PORT")
