@@ -17,6 +17,7 @@ export const copy = {
     cloudy: 'Berawan',
     rain: 'Hujan',
     humidity: 'Kelembapan',
+    unavailable: 'Cuaca lahan belum tersedia.',
   },
   hero: {
     title: 'Periksa daun tanaman',
@@ -101,6 +102,7 @@ export const copy = {
   },
   diseases: {
     heading: 'Edukasi penyakit tanaman',
+    unavailable: 'Panduan penyakit belum dapat dimuat.',
   },
   monitoring: {
     title: 'Peta Monitoring',
@@ -383,6 +385,22 @@ export const copy = {
       },
       service: {
         title: 'Layanan sedang mengalami gangguan. Coba beberapa saat lagi.',
+        body: 'Ini bukan kesalahan Anda.',
+      },
+      invalidPlant: {
+        title: 'Tanaman ini belum dapat diperiksa',
+        body: 'AgriSense memeriksa daun padi, cabai, dan tomat. Pilih tanaman itu lalu kirim foto lagi.',
+      },
+      invalidCoordinates: {
+        title: 'Titik lokasi belum benar',
+        body: 'Perbaiki titik lokasi pemeriksaan lebih dulu, lalu kirim foto lagi.',
+      },
+      mlUnavailable: {
+        title: 'Layanan pemeriksaan daun sedang tidak tersedia. Coba beberapa saat lagi.',
+        body: 'Foto Anda belum diperiksa. Ini bukan kesalahan Anda.',
+      },
+      mlInvalidResponse: {
+        title: 'Hasil pemeriksaan belum dapat dibaca. Coba kirim foto lagi.',
         body: 'Ini bukan kesalahan Anda.',
       },
       unauthorized: {

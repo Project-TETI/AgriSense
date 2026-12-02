@@ -25,7 +25,9 @@ interface FailureStyle {
 }
 
 const NO_THUMBNAIL: InspectionErrorKind[] = ['not_leaf', 'unauthorized'];
-const RESEND: InspectionErrorKind[] = ['network', 'service'];
+/** Galat layanan: tampilan dan tombol kirim ulang sama seperti 'service'. */
+const SERVICE_KINDS: InspectionErrorKind[] = ['service', 'ml_unavailable', 'ml_invalid_response'];
+const RESEND: InspectionErrorKind[] = ['network', ...SERVICE_KINDS];
 const CAUTION_RING = 'border-status-caution-line bg-status-caution-soft';
 const CAUTION_ICON = 'text-ink';
 
@@ -38,12 +40,24 @@ function styleFor(kind: InspectionErrorKind): FailureStyle {
   if (kind === 'unauthorized') {
     return { icon: CircleHelp, ...caution, title: texts.unauthorized.title, body: texts.unauthorized.body };
   }
+  if (kind === 'invalid_plant') {
+    return { icon: CircleHelp, ...caution, title: texts.invalidPlant.title, body: texts.invalidPlant.body };
+  }
+  if (kind === 'invalid_coordinates') {
+    return { icon: CircleHelp, ...caution, title: texts.invalidCoordinates.title, body: texts.invalidCoordinates.body };
+  }
+  const serviceText =
+    kind === 'ml_unavailable'
+      ? texts.mlUnavailable
+      : kind === 'ml_invalid_response'
+        ? texts.mlInvalidResponse
+        : texts.service;
   return {
     icon: ServerOff,
     ring: 'border-status-danger-line bg-status-danger-soft',
     iconColor: 'text-status-danger',
-    title: texts.service.title,
-    body: texts.service.body,
+    title: serviceText.title,
+    body: serviceText.body,
   };
 }
 
@@ -55,7 +69,7 @@ export function FailureDialog({ kind, previewUrl, onAction }: FailureDialogProps
 
   const style = styleFor(kind);
   const Icon = style.icon;
-  const isService = kind === 'service';
+  const isService = SERVICE_KINDS.includes(kind);
   const showThumbnail = previewUrl !== null && !NO_THUMBNAIL.includes(kind);
 
   useEffect(() => {

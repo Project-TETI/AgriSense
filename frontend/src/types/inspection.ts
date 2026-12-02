@@ -157,7 +157,11 @@ export type InspectionErrorKind =
   | 'format'
   | 'invalid_location'
   | 'location_not_found'
-  | 'location_plant_mismatch';
+  | 'location_plant_mismatch'
+  | 'invalid_plant'
+  | 'invalid_coordinates'
+  | 'ml_unavailable'
+  | 'ml_invalid_response';
 
 export class InspectionError extends Error {
   readonly kind: InspectionErrorKind;

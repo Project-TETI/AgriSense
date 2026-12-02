@@ -3,17 +3,15 @@
 import { features } from '@/config/features';
 import { formatToday, greetingFor } from '@/lib/format';
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
-import { WeatherPill } from '@/components/layout/WeatherPill';
+import { WeatherCard } from '@/components/layout/WeatherCard';
 import { NotificationBell } from '@/components/layout/NotificationBell';
-import type { FieldCondition } from '@/types/inspection';
 import { useAuth } from '@/components/auth/AuthProvider';
 
 interface TopBarProps {
   now: Date;
-  condition: FieldCondition;
 }
 
-export function TopBar({ now, condition }: TopBarProps) {
+export function TopBar({ now }: TopBarProps) {
   const { user } = useAuth();
 
   return (
@@ -27,7 +25,7 @@ export function TopBar({ now, condition }: TopBarProps) {
       <div className="flex items-center gap-2">
         {features.weatherCard ? (
           <span className="hidden md:inline-flex">
-            <WeatherPill condition={condition} />
+            <WeatherCard />
           </span>
         ) : null}
         {features.notifications ? <NotificationBell /> : null}
