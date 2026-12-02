@@ -10,4 +10,5 @@ export const routes = {
   penyakit: '/penyakit',
   penyakitDetail: (plant: string, className: string) =>
     `/penyakit/${encodeURIComponent(plant)}/${encodeURIComponent(className)}`,
+  help: '/bantuan',
 } as const;
