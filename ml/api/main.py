@@ -5,7 +5,7 @@ from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from .predictor import InvalidPlantError, ModelUnavailableError, model_service
+from .predictor import InvalidPlantError, ModelUnavailableError, NotLeafError, model_service
 from .schemas import HealthResponse, MLAPIError, PredictResponse, SupportedPlantsResponse
 from .validator import validate_image_upload
 
@@ -57,11 +57,13 @@ async def predict_leaf_disease(
     file: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
     plant: str = Form("tomato", description="Plant type: e.g. 'tomato', 'rice', 'maize'"),
 ):
-    image_bytes = await validate_image_upload(file)
+    image_bytes, blur_meta = await validate_image_upload(file)
     try:
-        class_name, confidence, status = await run_in_threadpool(
+        class_name, confidence, status, leaf_meta = await run_in_threadpool(
             model_service.predict, image_bytes, plant=plant
         )
+    except NotLeafError as e:
+        raise MLAPIError(422, "NOT_LEAF", str(e)) from e
     except InvalidPlantError as e:
         raise MLAPIError(400, "INVALID_PLANT", str(e)) from e
     except ModelUnavailableError as e:
@@ -69,9 +71,15 @@ async def predict_leaf_disease(
     except ValueError as e:
         raise MLAPIError(400, "INVALID_INPUT", str(e)) from e
 
+    metadata = dict(blur_meta)
+    if leaf_meta:
+        metadata["leaf_bbox"] = leaf_meta["bbox"]
+        metadata["leaf_confidence"] = leaf_meta["confidence"]
+
     return PredictResponse(
         plant=plant.lower().strip(),
         class_name=class_name,
         confidence_score=confidence,
         status=status,
+        metadata=metadata,
     )

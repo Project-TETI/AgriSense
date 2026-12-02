@@ -18,10 +18,11 @@ import (
 var codePattern = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`)
 
 type Prediction struct {
-	Plant      string   `json:"plant"`
-	ClassName  string   `json:"class_name"`
-	Confidence *float64 `json:"confidence_score"`
-	Status     string   `json:"status"`
+	Plant      string         `json:"plant"`
+	ClassName  string         `json:"class_name"`
+	Confidence *float64       `json:"confidence_score"`
+	Status     string         `json:"status"`
+	Metadata   map[string]any `json:"metadata,omitempty"`
 }
 
 type MLError struct {

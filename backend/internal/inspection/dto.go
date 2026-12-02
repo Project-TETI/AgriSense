@@ -30,6 +30,7 @@ type InspectionItem struct {
 	Longitude        *float64        `json:"longitude"`
 	CreatedAt        time.Time       `json:"created_at"`
 	Message          string          `json:"message,omitempty"`
+	Metadata         map[string]any  `json:"metadata,omitempty"`
 }
 
 type WeeklyActivityDTO struct {
