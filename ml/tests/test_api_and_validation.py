@@ -14,7 +14,7 @@ from PIL import Image
 from ml.api.main import predict_leaf_disease
 from ml.api.predictor import InvalidPlantError, ModelUnavailableError, MultiModelService
 from ml.api.schemas import MLAPIError
-from ml.api.validator import MAX_FILE_SIZE, check_leaf_presence, validate_image_bytes, validate_image_upload
+from ml.api.validator import MAX_FILE_SIZE, validate_image_bytes, validate_image_upload
 
 
 def _encode_png(arr: np.ndarray) -> bytes:
@@ -49,31 +49,25 @@ class ValidatorAndAPITest(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 413)
         self.assertEqual(raised.exception.error_code, "FILE_TOO_LARGE")
 
-    def test_blurry_image_is_rejected_with_422(self):
+    def test_blurry_image_returns_blur_metadata_warning(self):
         flat = np.full((128, 128, 3), fill_value=(40, 140, 40), dtype=np.uint8)
-        with self.assertRaises(MLAPIError) as raised:
-            validate_image_bytes(_encode_png(flat))
-        self.assertEqual(raised.exception.status_code, 422)
-        self.assertEqual(raised.exception.error_code, "BLURRY_IMAGE")
-
-    def test_non_leaf_image_is_rejected_with_422_not_leaf(self):
-        crisp_blue_ui = _crisp_pattern((30, 80, 220), (240, 240, 245))
-        self.assertFalse(check_leaf_presence(crisp_blue_ui))
-        with self.assertRaises(MLAPIError) as raised:
-            validate_image_bytes(_encode_png(crisp_blue_ui))
-        self.assertEqual(raised.exception.status_code, 422)
-        self.assertEqual(raised.exception.error_code, "NOT_LEAF")
+        raw = _encode_png(flat)
+        img_bytes, meta = validate_image_bytes(raw)
+        self.assertEqual(img_bytes, raw)
+        self.assertTrue(meta["is_blurry"])
 
     def test_crisp_green_and_diseased_brown_leaves_pass_validation(self):
         green_leaf = _crisp_pattern((45, 145, 50), (30, 110, 35))
         brown_diseased_leaf = _crisp_pattern((135, 85, 35), (185, 155, 45))
-        self.assertTrue(check_leaf_presence(green_leaf))
-        self.assertTrue(check_leaf_presence(brown_diseased_leaf))
 
         raw_green = _encode_png(green_leaf)
         raw_brown = _encode_png(brown_diseased_leaf)
-        self.assertEqual(validate_image_bytes(raw_green), raw_green)
-        self.assertEqual(validate_image_bytes(raw_brown), raw_brown)
+        b1, m1 = validate_image_bytes(raw_green)
+        b2, m2 = validate_image_bytes(raw_brown)
+        self.assertEqual(b1, raw_green)
+        self.assertEqual(b2, raw_brown)
+        self.assertFalse(m1["is_blurry"])
+        self.assertFalse(m2["is_blurry"])
 
     def test_invalid_plant_code_and_empty_folder_handling(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -87,7 +81,7 @@ class ValidatorAndAPITest(unittest.TestCase):
             with self.assertRaises(ModelUnavailableError):
                 service.predict(b"img", "maize")
 
-        with patch("ml.api.main.validate_image_upload", return_value=b"img"):
+        with patch("ml.api.main.validate_image_upload", return_value=(b"img", {"is_blurry": False, "blur_score": 100.0})):
             with self.assertRaises(MLAPIError) as raised:
                 asyncio.run(predict_leaf_disease(file=MagicMock(), plant="../bad"))
             self.assertEqual(raised.exception.status_code, 400)
