@@ -203,7 +203,9 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 	inspection.Plant = plant
 	inspection.Disease = disease
-	c.JSON(http.StatusCreated, toInspectionItem(inspection, h.jwtSecret, h.now()))
+	item := toInspectionItem(inspection, h.jwtSecret, h.now())
+	item.Metadata = prediction.Metadata
+	c.JSON(http.StatusCreated, item)
 }
 
 var summaryDayKeys = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
