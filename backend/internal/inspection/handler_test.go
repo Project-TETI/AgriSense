@@ -63,7 +63,7 @@ func isolatedDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Location{}, &domain.Inspection{}); err != nil {
+	if err := db.AutoMigrate(&domain.User{}, &domain.RefreshToken{}, &domain.Plant{}, &domain.Disease{}, &domain.Location{}, &domain.Inspection{}, &domain.InspectionDetection{}); err != nil {
 		t.Fatal(err)
 	}
 	return db
