@@ -67,8 +67,7 @@ export function PeriksaFlow() {
 
   function resetToPick() {
     setFailure(null);
-    setResult(null);39
-
+    setResult(null);
     setStage('pick');
     setSelectedLocationId(null);
     setLocationSelectionError(null);
@@ -151,12 +150,7 @@ export function PeriksaFlow() {
           <p className="mt-1 text-base text-ink-muted">
             {isResult ? copy.periksa.result.subtitle : copy.periksa.subtitle}
           </p>
-          <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+        </div>
         <span className="hidden lg:block">
           <ProfileMenu />
         </span>
@@ -217,32 +211,23 @@ export function PeriksaFlow() {
                 onCapture={() => setCameraOpen(true)}
               />
             )}
-            <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+          </div>
 
           <div className="xl:col-span-5">
             <PhotoTips />
-            <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
-          <CameraModal
-        open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
-        onCapture={(capturedFile) => select(capturedFile)}
-      />
-    </div>
+          </div>
+        </div>
       )}
 
       {stage === 'failed' && failure ? (
         <FailureDialog kind={failure} previewUrl={previewUrl} onAction={onFailureAction} />
       ) : null}
+
+      <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(capturedFile) => select(capturedFile)}
+      />
 
       <input ref={pickRef} type="file" accept={upload.accept} onChange={onInputChange} className="hidden" />
       <input
