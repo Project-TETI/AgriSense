@@ -2,6 +2,7 @@ import { confidencePercent, formatPredictionClass } from '@/lib/format';
 import {
   InspectionError,
   type InspectionInfo,
+  type InspectionMetadata,
   type InspectionResult,
 } from '@/types/inspection';
 
@@ -34,6 +35,12 @@ export interface InspectionResponseDto {
   longitude: number | null;
   created_at: string;
   message?: string;
+  metadata?: {
+    is_blurry?: boolean;
+    blur_score?: number;
+    leaf_bbox?: number[];
+    leaf_confidence?: number;
+  };
 }
 
 export interface ApiErrorDto {
@@ -107,16 +114,33 @@ function toInfo(dto: DiseaseInfoDto): InspectionInfo | undefined {
   return hasContent ? info : undefined;
 }
 
+function toMetadata(dto: InspectionResponseDto['metadata']): InspectionMetadata | undefined {
+  if (!dto) return undefined;
+  const bbox =
+    Array.isArray(dto.leaf_bbox) &&
+    dto.leaf_bbox.length === 4 &&
+    dto.leaf_bbox.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? (dto.leaf_bbox as [number, number, number, number])
+      : undefined;
+  return {
+    isBlurry: dto.is_blurry === true,
+    blurScore: typeof dto.blur_score === 'number' ? dto.blur_score : undefined,
+    leafBbox: bbox,
+    leafConfidence: typeof dto.leaf_confidence === 'number' ? dto.leaf_confidence : undefined,
+  };
+}
+
 export function toInspectionResult(dto: InspectionResponseDto): InspectionResult {
   const plantName = dto.plant_display_name;
   const confidence = confidencePercent(dto.confidence_score);
+  const metadata = toMetadata(dto.metadata);
 
   if (dto.status === 'UNCERTAIN') {
-    return { id: dto.inspection_id, outcome: 'uncertain', plantName, confidencePercent: confidence, catalogAvailable: false };
+    return { id: dto.inspection_id, outcome: 'uncertain', plantName, confidencePercent: confidence, catalogAvailable: false, metadata };
   }
 
   if (dto.predicted_class === HEALTHY_CLASS) {
-    return { id: dto.inspection_id, outcome: 'healthy', plantName, confidencePercent: confidence, catalogAvailable: true };
+    return { id: dto.inspection_id, outcome: 'healthy', plantName, confidencePercent: confidence, catalogAvailable: true, metadata };
   }
 
   const catalogAvailable = dto.catalog_available === true && dto.disease_info !== null;
@@ -130,6 +154,7 @@ export function toInspectionResult(dto: InspectionResponseDto): InspectionResult
       ? (dto.disease_info?.display_name ?? formatPredictionClass(dto.predicted_class))
       : formatPredictionClass(dto.predicted_class),
     info: catalogAvailable && dto.disease_info ? toInfo(dto.disease_info) : undefined,
+    metadata,
   };
 }
 
