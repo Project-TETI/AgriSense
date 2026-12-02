@@ -165,17 +165,26 @@ func TestLocationMapLatestPerLocation(t *testing.T) {
 	if point := pointsByLocation[locations[2].ID]; point.Condition == nil || *point.Condition != "uncertain" {
 		t.Fatalf("uncertain condition: %+v", point)
 	}
-	for _, location := range []domain.Location{locations[5], locations[6], locations[7], locations[8]} {
-		point, exists := pointsByLocation[location.ID]
+	if point := pointsByLocation[locations[5].ID]; point.Condition == nil || *point.Condition != "healthy" {
+		t.Fatalf("empty-detection success condition: %+v", point)
+	}
+	if point := pointsByLocation[locations[6].ID]; point.Condition == nil || *point.Condition != "sick" {
+		t.Fatalf("non-healthy detection condition: %+v", point)
+	}
+	if point := pointsByLocation[locations[7].ID]; point.Condition == nil || *point.Condition != "uncertain" {
+		t.Fatalf("uncertain condition: %+v", point)
+	}
+	{
+		point, exists := pointsByLocation[locations[8].ID]
 		if !exists {
-			t.Fatalf("latest inspection marker missing for location %s", location.ID)
+			t.Fatalf("latest inspection marker missing for location %s", locations[8].ID)
 		}
 		if point.Condition != nil {
-			t.Fatalf("invalid latest status/class was classified at %s: %+v", location.ID, point)
+			t.Fatalf("invalid latest status was classified at %s: %+v", locations[8].ID, point)
 		}
-		rawPoint, exists := rawPointsByLocation[location.ID]
+		rawPoint, exists := rawPointsByLocation[locations[8].ID]
 		if !exists {
-			t.Fatalf("raw response marker missing for location %s", location.ID)
+			t.Fatalf("raw response marker missing for location %s", locations[8].ID)
 		}
 		var conditionField struct {
 			Condition json.RawMessage `json:"condition"`
@@ -184,7 +193,7 @@ func TestLocationMapLatestPerLocation(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(conditionField.Condition) == 0 || string(conditionField.Condition) != "null" {
-			t.Fatalf("condition for location %s: got %s, want JSON null", location.ID, conditionField.Condition)
+			t.Fatalf("condition for location %s: got %s, want JSON null", locations[8].ID, conditionField.Condition)
 		}
 	}
 }
