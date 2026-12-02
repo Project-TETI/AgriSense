@@ -40,6 +40,39 @@ export async function getDiseaseGuides(limit: number): Promise<DiseaseGuide[]> {
   return payload.data;
 }
 
-export async function getFieldCondition(): Promise<FieldCondition> {
-  return mockFieldCondition;
+function mapWmoCode(code: number): FieldCondition['conditionKey'] {
+  if (code <= 1) return 'clear';
+  if (code <= 48) return 'cloudy';
+  return 'rain';
+}
+
+export async function getFieldCondition(lat = -7.7956, lng = 110.3695): Promise<FieldCondition> {
+  if (isMockEnabled()) return mockFieldCondition;
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,weather_code`;
+    const response = await fetch(url, { next: { revalidate: 600 } });
+    if (!response.ok) return mockFieldCondition;
+    const data = (await response.json()) as {
+      current?: {
+        temperature_2m?: number;
+        relative_humidity_2m?: number;
+        weather_code?: number;
+      };
+    };
+    const cur = data.current;
+    if (
+      typeof cur?.temperature_2m !== 'number' ||
+      typeof cur?.relative_humidity_2m !== 'number' ||
+      typeof cur?.weather_code !== 'number'
+    ) {
+      return mockFieldCondition;
+    }
+    return {
+      temperatureCelsius: Math.round(cur.temperature_2m),
+      humidityPercent: Math.round(cur.relative_humidity_2m),
+      conditionKey: mapWmoCode(cur.weather_code),
+    };
+  } catch {
+    return mockFieldCondition;
+  }
 }

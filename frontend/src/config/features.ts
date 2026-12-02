@@ -2,6 +2,6 @@
 export const features = {
   /** Lonceng notifikasi: belum ada endpoint. */
   notifications: false,
-  /** Kartu cuaca/kondisi lahan: belum ada endpoint. */
-  weatherCard: false,
+  /** Kartu cuaca/kondisi lahan dari Open-Meteo. */
+  weatherCard: true,
 } as const;
