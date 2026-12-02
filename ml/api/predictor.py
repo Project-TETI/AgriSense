@@ -195,6 +195,13 @@ class MultiModelService:
         for p in plants:
             self.load_plant_model(p)
 
+    def detect_leaf(self, image_bytes: bytes):
+        if self.leaf_detector.session is None:
+            self.leaf_detector.load()
+        if self.leaf_detector.session is None:
+            raise ModelUnavailableError("Leaf detector model is unavailable")
+        return self.leaf_detector.detect(image_bytes)
+
     def predict(self, image_bytes: bytes, plant: str) -> Tuple[str, float, str, object]:
         plant_key = validate_plant_code(plant)
 

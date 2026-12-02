@@ -48,6 +48,50 @@ func fail(c *gin.Context, status int, code, message string) {
 	c.JSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
+// DetectLeaf forwards a lightweight camera viewfinder frame to the ML leaf detector.
+func (h *Handler) DetectLeaf(c *gin.Context) {
+	if _, err := middleware.GetCurrentUserID(c); err != nil {
+		fail(c, 401, "INVALID_ACCESS_TOKEN", "Token akses tidak valid")
+		return
+	}
+	file, err := c.FormFile("image")
+	if err != nil {
+		fail(c, 400, "INVALID_IMAGE", "Foto daun wajib diunggah")
+		return
+	}
+	if file.Size > MaxImageSize {
+		fail(c, 413, "FILE_TOO_LARGE", "Ukuran file maksimal 5 MB")
+		return
+	}
+	src, err := file.Open()
+	if err != nil {
+		fail(c, 400, "INVALID_IMAGE", "File gambar tidak dapat dibaca")
+		return
+	}
+	defer src.Close()
+	data, err := io.ReadAll(io.LimitReader(src, MaxImageSize+1))
+	if err != nil || len(data) == 0 || len(data) > MaxImageSize {
+		fail(c, 400, "INVALID_IMAGE", "File gambar tidak valid")
+		return
+	}
+	ct := http.DetectContentType(data)
+	if ct != "image/jpeg" && ct != "image/png" {
+		fail(c, 400, "INVALID_IMAGE", "Format gambar harus JPEG atau PNG")
+		return
+	}
+	det, err := h.ml.DetectLeaf(c.Request.Context(), ct, data)
+	if err != nil {
+		var mlErr *MLError
+		if errors.As(err, &mlErr) {
+			fail(c, mlErr.Status, mlErr.Code, "Deteksi daun gagal")
+			return
+		}
+		fail(c, 503, "ML_UNAVAILABLE", "Layanan ML tidak tersedia")
+		return
+	}
+	c.JSON(http.StatusOK, det)
+}
+
 func (h *Handler) Create(c *gin.Context) {
 	userID, err := middleware.GetCurrentUserID(c)
 	if err != nil {
