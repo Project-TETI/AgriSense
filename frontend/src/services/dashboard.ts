@@ -34,10 +34,33 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+interface BackendDiseaseItem {
+  id: string;
+  class_name?: string;
+  display_name: string;
+  cause?: string;
+  description?: string;
+  plant?: { name?: string };
+}
+
 export async function getDiseaseGuides(limit: number): Promise<DiseaseGuide[]> {
   if (isMockEnabled()) return mockDiseaseGuides.slice(0, limit);
-  const payload = await getJson<{ data: DiseaseGuide[] }>(`/api/v1/diseases?limit=${limit}`);
-  return payload.data;
+  try {
+    const payload = await getJson<{ diseases?: BackendDiseaseItem[]; data?: DiseaseGuide[] }>(
+      `/api/v1/diseases?limit=${limit}`,
+    );
+    if (Array.isArray(payload.data)) return payload.data;
+    const rows = payload.diseases ?? [];
+    return rows.map((d, i) => ({
+      id: d.plant?.name && d.class_name ? `${d.plant.name}/${d.class_name}` : d.id,
+      display_name: d.display_name,
+      latin_name: d.cause ?? '',
+      summary: d.description ?? d.cause ?? '',
+      thumbnail_url: mockDiseaseGuides[i % mockDiseaseGuides.length]?.thumbnail_url ?? '/images/hawar-daun.jpg',
+    }));
+  } catch {
+    return mockDiseaseGuides.slice(0, limit);
+  }
 }
 
 function mapWmoCode(code: number): FieldCondition['conditionKey'] {

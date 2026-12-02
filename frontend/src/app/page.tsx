@@ -6,7 +6,6 @@ import { SummaryPanel } from '@/components/dashboard/SummaryPanel';
 import { WeeklyChart } from '@/components/dashboard/WeeklyChart';
 import { DiseaseTips } from '@/components/dashboard/DiseaseTips';
 import { RecentInspections } from '@/components/dashboard/RecentInspections';
-import { mockWeeklyActivity } from '@/mocks/dashboard';
 import {
   getDiseaseGuides,
   getFieldCondition,
@@ -47,7 +46,7 @@ export default async function DashboardPage() {
             <RecentInspections />
           </div>
           <div className="lg:col-span-5">
-            <WeeklyChart points={mockWeeklyActivity} />
+            <WeeklyChart />
           </div>
         </div>
 
