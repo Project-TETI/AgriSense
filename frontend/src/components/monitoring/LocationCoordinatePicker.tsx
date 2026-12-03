@@ -197,7 +197,8 @@ export function LocationCoordinatePicker({ point, onChange }: LocationCoordinate
 
   return (
     <div className="space-y-2">
-      <div className="relative">
+      {/* isolate: z-index internal Leaflet (400+) tetap di dalam wadah peta, tidak menutupi popup Select. */}
+      <div className="relative isolate">
         <div
           ref={containerRef}
           role="region"

@@ -162,129 +162,127 @@ export function CreateLocationDialog({
         event.preventDefault();
         if (!saving) onClose();
       }}
-      className="dialog-sheet fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden rounded-none bg-white p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-card"
+      className="dialog-sheet fixed inset-0 m-0 hidden h-dvh max-h-dvh w-full max-w-none flex-col overflow-y-auto overscroll-contain rounded-none bg-white p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm open:flex sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:overflow-hidden sm:rounded-card"
     >
-      <div className="flex h-full max-h-dvh flex-col sm:max-h-[90dvh]">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-6">
-          <h2 id={titleId} className="text-lg font-bold text-ink sm:text-xl">
-            {copy.monitoring.createLocationTitle}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            aria-label={copy.monitoring.closeDialog}
-            className="glass-2 flex h-control w-control shrink-0 items-center justify-center rounded-pill text-ink disabled:opacity-50"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </header>
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-6">
+        <h2 id={titleId} className="text-lg font-bold text-ink sm:text-xl">
+          {copy.monitoring.createLocationTitle}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label={copy.monitoring.closeDialog}
+          className="glass-2 flex h-control w-control shrink-0 items-center justify-center rounded-pill text-ink disabled:opacity-50"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </header>
 
-        <div className="dialog-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
-          <div>
-            <label htmlFor={`${titleId}-name`} className="mb-1.5 block text-sm font-semibold text-ink">
-              {copy.monitoring.locationNameLabel}
-            </label>
-            <input
-              ref={nameRef}
-              id={`${titleId}-name`}
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setNameError(false);
-                setSaveError(false);
-              }}
-              maxLength={100}
-              autoComplete="off"
-              placeholder={copy.monitoring.locationNamePlaceholder}
-              aria-invalid={nameError}
-              className="glass-2 h-control w-full rounded-item px-4 text-base text-ink placeholder:text-ink-muted/70"
-            />
-            {nameError ? (
-              <p className="mt-1 text-sm text-status-danger-ink" role="alert">
-                {copy.monitoring.locationNameInvalid}
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <label id={plantLabelId} className="mb-1.5 block text-sm font-semibold text-ink">
-              {copy.monitoring.locationPlantLabel}
-            </label>
-            {plantsState.status === 'loading' ? (
-              <div className="glass-2 flex min-h-control items-center rounded-item px-4 text-sm text-ink-muted" aria-busy="true">
-                {copy.monitoring.plantListLoading}
-              </div>
-            ) : plantsState.status === 'error' ? (
-              <div className="rounded-item border border-status-danger-line bg-status-danger-soft p-3" role="alert">
-                <p className="text-sm text-status-danger-ink">{copy.monitoring.plantListError}</p>
-                <button
-                  type="button"
-                  onClick={() => setPlantsRetry((value) => value + 1)}
-                  className="btn-secondary mt-2 min-h-control px-3 py-2 text-sm"
-                >
-                  {copy.monitoring.retryPlantList}
-                </button>
-              </div>
-            ) : plantsState.status === 'empty' ? (
-              <p className="rounded-item bg-brand-50 p-3 text-sm text-ink-muted" role="status">
-                {requiredPlantCode ? copy.monitoring.noPlantForInspection : copy.monitoring.plantListEmpty}
-              </p>
-            ) : (
-              <Select
-                ariaLabelledBy={plantLabelId}
-                options={plantsState.plants.map((plant) => ({
-                  value: plant.name,
-                  label: plant.display_name,
-                }))}
-                value={plantCode}
-                onChange={(next) => {
-                  setPlantCode(next);
-                  setSaveError(false);
-                }}
-                disabled={saving || Boolean(requiredPlantCode)}
-              />
-            )}
-          </div>
-
-          <section
-            ref={pointSectionRef}
-            aria-label={copy.monitoring.coordinateMapLabel}
-            className="space-y-2"
-          >
-            <h3 className="text-sm font-semibold text-ink">{copy.monitoring.locationPointLabel}</h3>
-            <LocationCoordinatePicker point={point} onChange={handlePointChange} />
-            {pointError ? (
-              <p className="text-sm text-status-danger-ink" role="alert">{copy.monitoring.pointRequired}</p>
-            ) : null}
-          </section>
-
-          {saveError ? (
-            <p className="rounded-item border border-status-danger-line bg-status-danger-soft p-3 text-sm text-status-danger-ink" role="alert">
-              {copy.monitoring.locationSaveError}
+      <div className="dialog-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        <div>
+          <label htmlFor={`${titleId}-name`} className="mb-1.5 block text-sm font-semibold text-ink">
+            {copy.monitoring.locationNameLabel}
+          </label>
+          <input
+            ref={nameRef}
+            id={`${titleId}-name`}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError(false);
+              setSaveError(false);
+            }}
+            maxLength={100}
+            autoComplete="off"
+            placeholder={copy.monitoring.locationNamePlaceholder}
+            aria-invalid={nameError}
+            className="glass-2 h-control w-full rounded-item px-4 text-base text-ink placeholder:text-ink-muted/70"
+          />
+          {nameError ? (
+            <p className="mt-1 text-sm text-status-danger-ink" role="alert">
+              {copy.monitoring.locationNameInvalid}
             </p>
           ) : null}
         </div>
 
-        <footer className="dialog-footer-safe flex shrink-0 items-center gap-3 border-t border-line bg-white p-4 sm:justify-end sm:px-6">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="btn-secondary min-h-control flex-1 border-2 px-5 py-2 text-base disabled:opacity-60 sm:flex-none"
-          >
-            {copy.monitoring.cancelLocation}
-          </button>
-          <button
-            type="button"
-            onClick={() => void saveLocation()}
-            disabled={saving || plantsState.status !== 'ready'}
-            className="btn-primary min-h-control flex-[1.2] px-5 py-2 text-base disabled:cursor-wait disabled:opacity-75 sm:flex-none"
-          >
-            {saving ? copy.monitoring.savingLocation : copy.monitoring.saveLocation}
-          </button>
-        </footer>
+        <div>
+          <label id={plantLabelId} className="mb-1.5 block text-sm font-semibold text-ink">
+            {copy.monitoring.locationPlantLabel}
+          </label>
+          {plantsState.status === 'loading' ? (
+            <div className="glass-2 flex min-h-control items-center rounded-item px-4 text-sm text-ink-muted" aria-busy="true">
+              {copy.monitoring.plantListLoading}
+            </div>
+          ) : plantsState.status === 'error' ? (
+            <div className="rounded-item border border-status-danger-line bg-status-danger-soft p-3" role="alert">
+              <p className="text-sm text-status-danger-ink">{copy.monitoring.plantListError}</p>
+              <button
+                type="button"
+                onClick={() => setPlantsRetry((value) => value + 1)}
+                className="btn-secondary mt-2 min-h-control px-3 py-2 text-sm"
+              >
+                {copy.monitoring.retryPlantList}
+              </button>
+            </div>
+          ) : plantsState.status === 'empty' ? (
+            <p className="rounded-item bg-brand-50 p-3 text-sm text-ink-muted" role="status">
+              {requiredPlantCode ? copy.monitoring.noPlantForInspection : copy.monitoring.plantListEmpty}
+            </p>
+          ) : (
+            <Select
+              ariaLabelledBy={plantLabelId}
+              options={plantsState.plants.map((plant) => ({
+                value: plant.name,
+                label: plant.display_name,
+              }))}
+              value={plantCode}
+              onChange={(next) => {
+                setPlantCode(next);
+                setSaveError(false);
+              }}
+              disabled={saving || Boolean(requiredPlantCode)}
+            />
+          )}
+        </div>
+
+        <section
+          ref={pointSectionRef}
+          aria-label={copy.monitoring.coordinateMapLabel}
+          className="space-y-2"
+        >
+          <h3 className="text-sm font-semibold text-ink">{copy.monitoring.locationPointLabel}</h3>
+          <LocationCoordinatePicker point={point} onChange={handlePointChange} />
+          {pointError ? (
+            <p className="text-sm text-status-danger-ink" role="alert">{copy.monitoring.pointRequired}</p>
+          ) : null}
+        </section>
+
+        {saveError ? (
+          <p className="rounded-item border border-status-danger-line bg-status-danger-soft p-3 text-sm text-status-danger-ink" role="alert">
+            {copy.monitoring.locationSaveError}
+          </p>
+        ) : null}
       </div>
+
+      <footer className="dialog-footer-safe flex shrink-0 items-center gap-3 border-t border-line bg-white p-4 sm:justify-end sm:px-6">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          className="btn-secondary min-h-control flex-1 border-2 px-5 py-2 text-base disabled:opacity-60 sm:flex-none"
+        >
+          {copy.monitoring.cancelLocation}
+        </button>
+        <button
+          type="button"
+          onClick={() => void saveLocation()}
+          disabled={saving || plantsState.status !== 'ready'}
+          className="btn-primary min-h-control flex-[1.2] px-5 py-2 text-base disabled:cursor-wait disabled:opacity-75 sm:flex-none"
+        >
+          {saving ? copy.monitoring.savingLocation : copy.monitoring.saveLocation}
+        </button>
+      </footer>
     </dialog>
   );
 }
