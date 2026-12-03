@@ -104,7 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isPublic && checkedPath === pathname && status === 'unauthenticated') {
-      router.replace(routes.login);
+      router.replace(
+        pathname === routes.home ? routes.landing : routes.login
+      );
     }
   }, [checkedPath, isPublic, pathname, router, status]);
 
