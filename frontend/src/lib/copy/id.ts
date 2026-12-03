@@ -32,8 +32,8 @@ export const copy = {
     notifications: 'Pemberitahuan',
     profileMenu: 'Menu akun',
     breadcrumb: 'Jejak halaman',
-    /** {page} diisi nama halaman induk. */
-    backTo: 'Kembali ke {page}',
+    /** Tujuannya halaman terakhir di dalam aplikasi, jadi tanpa nama halaman. */
+    back: 'Kembali',
     logout: 'Keluar',
     loggingOut: 'Sedang keluar…',
   },
