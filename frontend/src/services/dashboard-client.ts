@@ -1,6 +1,13 @@
 import { isInspectionResponseDto, type InspectionResponseDto } from '@/services/mappers/inspection';
 import { toDashboardInspection, toDashboardSummary } from '@/services/mappers/dashboard';
 import { fetchWithAuth } from '@/services/auth';
+import { isMockMode } from '@/lib/mock-mode';
+import {
+  mockDashboardSummary,
+  mockInspectionDetail,
+  mockInspectionPage,
+  mockRecentInspections,
+} from '@/mocks/dashboard';
 import type {
   DashboardInspection,
   DashboardInspectionListResponseDto,
@@ -9,6 +16,7 @@ import type {
 } from '@/types/inspection';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+const USE_MOCK = isMockMode(false);
 
 function apiErrorMessage(payload: unknown): string | null {
   if (typeof payload !== 'object' || payload === null || !('error' in payload)) return null;
@@ -34,6 +42,9 @@ async function getDashboardJson<T>(path: string, signal: AbortSignal): Promise<T
 
   const payload: unknown = await response.json();
   if (!response.ok) {
+    // Kode sama dengan services/diseases.ts agar tampilan bisa membedakan jenis galat.
+    if (response.status === 401) throw new Error('UNAUTHORIZED');
+    if (response.status === 404) throw new Error('NOT_FOUND');
     throw new Error(apiErrorMessage(payload) ?? `Permintaan gagal: ${response.status}`);
   }
   return payload as T;
@@ -61,6 +72,7 @@ function isInspectionListResponseDto(value: unknown): value is DashboardInspecti
 }
 
 export async function getDashboardSummary(signal: AbortSignal): Promise<DashboardSummary> {
+  if (USE_MOCK) return mockDashboardSummary(new Date());
   const payload = await getDashboardJson<DashboardSummaryResponseDto>(
     '/api/v1/inspections/summary?tz=Asia%2FJakarta',
     signal,
@@ -78,6 +90,7 @@ export async function getDashboardInspectionPage(
   offset: number,
   signal: AbortSignal,
 ): Promise<DashboardInspectionPage> {
+  if (USE_MOCK) return mockInspectionPage(new Date(), limit, offset);
   const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   const payload = await getDashboardJson<unknown>(`/api/v1/inspections?${query}`, signal);
   if (!isInspectionListResponseDto(payload)) {
@@ -95,6 +108,7 @@ export async function getRecentInspections(
   limit: number,
   signal: AbortSignal,
 ): Promise<DashboardInspection[]> {
+  if (USE_MOCK) return mockRecentInspections(new Date(), limit);
   const page = await getDashboardInspectionPage(limit, 0, signal);
   return page.inspections;
 }
@@ -103,6 +117,12 @@ export async function getInspectionDetail(
   id: string,
   signal: AbortSignal,
 ): Promise<InspectionResponseDto> {
+  if (USE_MOCK) {
+    const detail = mockInspectionDetail(id, new Date());
+    // Galat sama dengan 404 backend, jadi tampilan "tidak ditemukan" tetap dipakai.
+    if (!detail) throw new Error('NOT_FOUND');
+    return detail;
+  }
   const payload = await getDashboardJson<unknown>(
     `/api/v1/inspections/${encodeURIComponent(id)}`,
     signal,

@@ -78,6 +78,23 @@ export function recentInspections(
     .slice(0, limit);
 }
 
+/**
+ * Satu halaman daftar pemeriksaan: terbaru lebih dulu, lalu dipotong sesuai offset dan
+ * limit, dengan total seluruh daftar. Urutan dan parameternya sama dengan daftar backend.
+ */
+export function inspectionPage(
+  inspections: DashboardInspection[],
+  limit: number,
+  offset: number,
+): { inspections: DashboardInspection[]; total: number } {
+  const sorted = [...inspections].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const start = Math.max(offset, 0);
+  const end = limit > 0 ? start + limit : start;
+  return { inspections: sorted.slice(start, end), total: sorted.length };
+}
+
 /** Bagian daun sehat dari pemeriksaan yang hasilnya sudah pasti (0–1). */
 export function healthyRatio(summary: DashboardSummary): number {
   const known = summary.healthyCount + summary.needsActionCount;

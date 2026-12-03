@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CreateLocationDialog } from '@/components/monitoring/CreateLocationDialog';
+import { Select, type SelectOption } from '@/components/ui/Select';
 import { copy } from '@/lib/copy/id';
 import { listLocations } from '@/services/location-monitoring';
 import type { MonitoringLocationDto } from '@/types/monitoring';
@@ -85,6 +86,16 @@ export function InspectionLocationPicker({
     };
   }, [plantCode, refreshKey, retryKey, onSelect]);
 
+  const locationOptions: SelectOption[] = [
+    { value: '', label: copy.periksa.locationPicker.noLocation },
+    ...(listState.status === 'ready'
+      ? listState.locations.map((location) => ({
+          value: location.id,
+          label: `${location.name} — ${location.plant_display_name}`,
+        }))
+      : []),
+  ];
+
   function handleCreated(location: MonitoringLocationDto) {
     setListState((current) => {
       const currentLocations = current.status === 'ready' ? current.locations : [];
@@ -102,7 +113,7 @@ export function InspectionLocationPicker({
 
   return (
     <section className="space-y-2 rounded-item border border-line bg-brand-50/70 p-3" aria-labelledby="inspection-location-label">
-      <label id="inspection-location-label" htmlFor="inspection-location-select" className="block text-sm font-semibold text-ink">
+      <label id="inspection-location-label" className="block text-sm font-semibold text-ink">
         {copy.periksa.locationPicker.label}
       </label>
 
@@ -123,26 +134,17 @@ export function InspectionLocationPicker({
           </button>
         </div>
       ) : (
-        <select
-          id="inspection-location-select"
+        <Select
+          ariaLabelledBy="inspection-location-label"
+          options={locationOptions}
           value={selectedLocationId ?? ''}
-          onChange={(event) => {
-            onSelect(event.target.value || null);
+          onChange={(next) => {
+            onSelect(next || null);
             onClearSelectionError();
             setCreatedMessage(false);
             setFromMapMessage(false);
           }}
-          className="glass-2 min-h-touch w-full rounded-item px-3 text-base text-ink"
-        >
-          <option value="">{copy.periksa.locationPicker.noLocation}</option>
-          {listState.status === 'ready'
-            ? listState.locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name} — {location.plant_display_name}
-                </option>
-              ))
-            : null}
-        </select>
+        />
       )}
 
       {listState.status === 'empty' ? (

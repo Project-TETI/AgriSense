@@ -48,7 +48,7 @@ export default async function PenyakitPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <PageBackNav
-              parentHref={routes.home}
+              fallbackHref={routes.home}
               parentLabel={copy.nav.home}
               currentLabel={copy.penyakit.title}
             />

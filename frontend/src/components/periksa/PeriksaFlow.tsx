@@ -170,7 +170,7 @@ export function PeriksaFlow() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <PageBackNav
-            parentHref={routes.home}
+            fallbackHref={routes.home}
             parentLabel={copy.nav.home}
             currentLabel={isResult ? copy.periksa.result.title : copy.periksa.title}
           />

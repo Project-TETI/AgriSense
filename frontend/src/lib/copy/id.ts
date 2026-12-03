@@ -32,8 +32,8 @@ export const copy = {
     notifications: 'Pemberitahuan',
     profileMenu: 'Menu akun',
     breadcrumb: 'Jejak halaman',
-    /** {page} diisi nama halaman induk. */
-    backTo: 'Kembali ke {page}',
+    /** Tujuannya halaman terakhir di dalam aplikasi, jadi tanpa nama halaman. */
+    back: 'Kembali',
     logout: 'Keluar',
     loggingOut: 'Sedang keluar…',
   },
@@ -258,6 +258,11 @@ export const copy = {
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
+  ui: {
+    select: {
+      placeholder: 'Pilih salah satu',
+    },
+  },
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
@@ -301,6 +306,16 @@ export const copy = {
       title: 'Riwayat belum bisa dimuat',
       body: 'Ini bukan kesalahan Anda. Coba lagi sebentar.',
       action: 'Coba Lagi',
+    },
+    notFound: {
+      title: 'Pemeriksaan tidak ditemukan',
+      body: 'Tautannya mungkin salah, atau hasil pemeriksaan ini sudah tidak ada.',
+      action: 'Lihat Semua Riwayat',
+    },
+    unauthorized: {
+      title: 'Anda belum masuk',
+      body: 'Masuk lagi untuk melihat riwayat pemeriksaan Anda.',
+      action: 'Masuk',
     },
   },
   periksa: {
@@ -359,6 +374,28 @@ export const copy = {
       uncertain: 'Belum pasti',
       uncertainBody: 'Hasil belum meyakinkan. Coba foto ulang dengan cahaya lebih terang atau dari sudut lain.',
       uncertainRetry: 'Coba Lagi',
+    },
+    resultCard: {
+      /** {plant} = nama tanaman huruf kecil, {disease} = nama penyakit dari data. */
+      headlineHealthy: 'Daun {plant} tampak sehat',
+      headlineDiseased: 'Daun {plant} terkena {disease}',
+      headlineUncertain: 'Hasil belum pasti',
+      uncertainBody: 'Foto belum cukup jelas untuk dibaca.',
+      /** {count} = jumlah titik deteksi pada satu penyakit. */
+      spotsBody: 'Ditemukan di {count} titik pada daun.',
+      /** Penghubung nama penyakit terakhir: "A, B dan C". */
+      listJoiner: ' dan ',
+      confidenceLevel: {
+        high: 'Sangat yakin',
+        medium: 'Cukup yakin',
+        low: 'Kurang yakin',
+      },
+      detectionsTitle: 'Yang ditemukan di daun',
+      /** {count} = jumlah titik deteksi. */
+      spots: '{count} titik',
+      diseaseTabsLabel: 'Pilih penyakit',
+      catalogMissing: 'Penjelasan untuk penyakit ini belum ada di aplikasi. Tanyakan cara menanganinya ke penyuluh pertanian terdekat.',
+      tipsTitle: 'Coba foto ulang dengan cara ini',
     },
     info: {
       about: 'Tentang penyakit ini',
