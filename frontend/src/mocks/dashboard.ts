@@ -1,5 +1,6 @@
-import { recentInspections, summarizeInspections } from '@/lib/dashboard';
+import { inspectionPage, recentInspections, summarizeInspections } from '@/lib/dashboard';
 import { copy } from '@/lib/copy/id';
+import type { InspectionResponseDto } from '@/services/mappers/inspection';
 import type {
   DashboardInspection,
   DashboardSummary,
@@ -66,4 +67,81 @@ export function mockDashboardSummary(today: Date): DashboardSummary {
 
 export function mockRecentInspections(today: Date, limit: number): DashboardInspection[] {
   return recentInspections(mockDashboardInspections(today), limit);
+}
+
+/** Satu halaman daftar pemeriksaan contoh, dengan urutan dan parameter seperti backend. */
+export function mockInspectionPage(
+  today: Date,
+  limit: number,
+  offset: number,
+): { inspections: DashboardInspection[]; total: number } {
+  return inspectionPage(mockDashboardInspections(today), limit, offset);
+}
+
+/** Ukuran foto contoh dan satu kotak deteksi di tengahnya, hanya untuk data contoh. */
+const MOCK_IMAGE_SIZE = 640;
+const MOCK_DETECTION_BBOX: [number, number, number, number] = [128, 128, 512, 512];
+
+/** class_name turunan nama hasil, mengikuti gaya kode kelas model (huruf kecil, garis bawah). */
+function classNameOf(resultName: string): string {
+  return resultName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+/**
+ * Foto contoh ada di public/ milik frontend, bukan di backend. Detail melewati
+ * resolveImageUrl yang menempelkan NEXT_PUBLIC_API_BASE_URL pada alamat relatif,
+ * jadi alamat seed dijadikan absolut ke origin halaman agar dibiarkan apa adanya.
+ */
+function sameOriginImageUrl(imageUrl: string): string {
+  if (typeof window === 'undefined') return imageUrl;
+  return new URL(imageUrl, window.location.origin).toString();
+}
+
+/**
+ * Detail satu pemeriksaan contoh, dibentuk dari baris yang sama dengan daftar Beranda,
+ * sehingga label, tingkat keyakinan, foto, dan tanggalnya selalu cocok. null berarti
+ * id tidak ada, yang di service menjadi galat "tidak ditemukan".
+ */
+export function mockInspectionDetail(id: string, today: Date): InspectionResponseDto | null {
+  const inspection = mockDashboardInspections(today).find((item) => item.id === id);
+  if (!inspection) return null;
+
+  const className = classNameOf(inspection.resultName);
+  const diseased = inspection.status === 'diseased';
+
+  return {
+    inspection_id: inspection.id,
+    plant: classNameOf(inspection.plantName),
+    plant_display_name: inspection.plantName,
+    status: inspection.status === 'uncertain' ? 'UNCERTAIN' : 'SUCCESS',
+    condition: inspection.status === 'uncertain' ? 'uncertain' : diseased ? 'sick' : 'healthy',
+    detected_diseases: diseased
+      ? [
+          {
+            class_name: className,
+            display_name: inspection.resultName,
+            count: 1,
+            max_confidence: inspection.confidenceScore,
+            catalog_available: false,
+            disease_info: null,
+          },
+        ]
+      : [],
+    detections: [
+      {
+        class_name: className,
+        display_name: inspection.resultName,
+        confidence: inspection.confidenceScore,
+        bbox: MOCK_DETECTION_BBOX,
+      },
+    ],
+    image_url: sameOriginImageUrl(inspection.imageUrl),
+    latitude: null,
+    longitude: null,
+    created_at: inspection.createdAt,
+    metadata: { image_width: MOCK_IMAGE_SIZE, image_height: MOCK_IMAGE_SIZE },
+  };
 }

@@ -13,11 +13,18 @@ import {
 } from '@/config/history';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { formatNumber } from '@/lib/format';
+import { requestErrorKind, type RequestErrorKind } from '@/lib/request-error';
 import { listHistory, pageHistory } from '@/services/history';
 import { HistoryControls } from '@/components/riwayat/HistoryControls';
 import { HistoryList } from '@/components/riwayat/HistoryList';
 import { HistorySkeleton } from '@/components/riwayat/HistorySkeleton';
-import { HistoryEmpty, HistoryError, HistoryNoResults } from '@/components/riwayat/HistoryNotice';
+import {
+  HistoryEmpty,
+  HistoryError,
+  HistoryNoResults,
+  HistoryNotFound,
+  HistoryUnauthorized,
+} from '@/components/riwayat/HistoryNotice';
 import type { HistoryItem } from '@/types/inspection';
 
 export function HistoryView() {
@@ -30,7 +37,7 @@ export function HistoryView() {
   const shown = parseHistoryShown(searchParams.get('tampil'));
 
   const [items, setItems] = useState<HistoryItem[] | null>(null);
-  const [hasError, setHasError] = useState(false);
+  const [errorKind, setErrorKind] = useState<RequestErrorKind | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -42,17 +49,17 @@ export function HistoryView() {
     setItems(null);
     setFocusId(null);
     appendFromRef.current = null;
-    setHasError(false);
+    setErrorKind(null);
 
     listHistory(controller.signal)
       .then((next) => {
         if (!active) return;
         setItems(next);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active || controller.signal.aborted) return;
         appendFromRef.current = null;
-        setHasError(true);
+        setErrorKind(requestErrorKind(error));
       });
 
     return () => {
@@ -107,7 +114,9 @@ export function HistoryView() {
     updateParams({ tampil: String(shown + HISTORY_PAGE_SIZE) });
   }, [page, shown, updateParams]);
 
-  if (hasError) return <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />;
+  if (errorKind === 'unauthorized') return <HistoryUnauthorized />;
+  if (errorKind === 'notFound') return <HistoryNotFound />;
+  if (errorKind !== null) return <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />;
   if (page === null) return <HistorySkeleton />;
   if (page.total === 0 && status === historyDefaults.status) return <HistoryEmpty />;
 

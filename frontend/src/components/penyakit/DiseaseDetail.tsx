@@ -32,7 +32,7 @@ export function DiseaseDetail({ disease }: DiseaseDetailProps) {
   return (
     <div className="space-y-6">
       <PageBackNav
-        parentHref={routes.penyakit}
+        fallbackHref={routes.penyakit}
         parentLabel={copy.penyakit.title}
         currentLabel={disease.display_name}
       />

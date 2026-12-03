@@ -271,3 +271,23 @@ jobs:
       - name: Verify ML Image Tag
         if: steps.meta.outputs.push != 'true'
         run: docker image inspect "${{ steps.meta.outputs.prefix }}-ml:${{ github.sha }}" >/dev/null
+
+  deploy:
+    name: Deploy to Production VM
+    needs: [compose, frontend, backend, ml]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/agrisense
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            ./scripts/deploy.sh up "${{ github.sha }}" --auto-rollback

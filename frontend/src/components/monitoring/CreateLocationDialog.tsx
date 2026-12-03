@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { copy } from '@/lib/copy/id';
 import { createLocation, getPlants } from '@/services/location-monitoring';
 import type { MonitoringLocationDto, PlantDto } from '@/types/monitoring';
@@ -207,7 +208,7 @@ export function CreateLocationDialog({
           </div>
 
           <div>
-            <label htmlFor={`${titleId}-plant`} id={plantLabelId} className="mb-1.5 block text-sm font-semibold text-ink">
+            <label id={plantLabelId} className="mb-1.5 block text-sm font-semibold text-ink">
               {copy.monitoring.locationPlantLabel}
             </label>
             {plantsState.status === 'loading' ? (
@@ -230,23 +231,19 @@ export function CreateLocationDialog({
                 {requiredPlantCode ? copy.monitoring.noPlantForInspection : copy.monitoring.plantListEmpty}
               </p>
             ) : (
-              <select
-                id={`${titleId}-plant`}
-                aria-labelledby={plantLabelId}
+              <Select
+                ariaLabelledBy={plantLabelId}
+                options={plantsState.plants.map((plant) => ({
+                  value: plant.name,
+                  label: plant.display_name,
+                }))}
                 value={plantCode}
-                onChange={(event) => {
-                  setPlantCode(event.target.value);
+                onChange={(next) => {
+                  setPlantCode(next);
                   setSaveError(false);
                 }}
                 disabled={saving || Boolean(requiredPlantCode)}
-                className="glass-2 h-control w-full rounded-item px-4 text-base text-ink disabled:opacity-75"
-              >
-                {plantsState.plants.map((plant) => (
-                  <option key={plant.id} value={plant.name}>
-                    {plant.display_name}
-                  </option>
-                ))}
-              </select>
+              />
             )}
           </div>
 

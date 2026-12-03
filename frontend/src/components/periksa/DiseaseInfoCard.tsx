@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Info, CircleAlert, ShieldCheck } from 'lucide-react';
+import { CircleAlert, Info, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import type { DetectedDisease } from '@/types/inspection';
 
@@ -9,6 +9,22 @@ interface DiseaseInfoCardProps {
   diseases: DetectedDisease[];
 }
 
+function InfoBlock({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-line pt-4 first:border-t-0 first:pt-0">
+      <h3 className="flex items-center gap-2 text-title font-bold text-ink">
+        <Icon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+        {title}
+      </h3>
+      <div className="mt-1 break-words text-base text-ink-muted">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Bagian informasi penyakit. Tidak punya kartu sendiri: dirender di dalam
+ * ResultStatusCard di bawah garis pemisah.
+ */
 export function DiseaseInfoCard({ diseases }: DiseaseInfoCardProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   if (diseases.length === 0) return null;
@@ -18,9 +34,9 @@ export function DiseaseInfoCard({ diseases }: DiseaseInfoCardProps) {
   const info = active.info;
 
   return (
-    <section className="glass-1 flex flex-col gap-4 rounded-card p-5 md:p-6">
+    <div className="space-y-4">
       {diseases.length > 1 ? (
-        <div className="flex flex-wrap gap-2 border-b border-line pb-3" role="tablist" aria-label="Penyakit terdeteksi">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={copy.periksa.resultCard.diseaseTabsLabel}>
           {diseases.map((disease, index) => {
             const selected = index === safeIndex;
             return (
@@ -30,13 +46,11 @@ export function DiseaseInfoCard({ diseases }: DiseaseInfoCardProps) {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setSelectedIndex(index)}
-                className={`min-h-9 rounded-pill px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                  selected
-                    ? 'bg-brand-700 text-white'
-                    : 'bg-brand-50 text-ink hover:bg-brand-100'
+                className={`min-h-touch max-w-full break-words rounded-pill px-4 py-1.5 text-left text-sm font-semibold transition-colors ${
+                  selected ? 'bg-brand-700 text-white' : 'bg-brand-50 text-ink hover:bg-brand-100'
                 }`}
               >
-                {disease.displayName} ({disease.count})
+                {disease.displayName}
               </button>
             );
           })}
@@ -44,56 +58,37 @@ export function DiseaseInfoCard({ diseases }: DiseaseInfoCardProps) {
       ) : null}
 
       {!active.catalogAvailable || !info ? (
-        <p className="text-sm text-ink-muted">
-          Informasi detail katalog belum tersedia untuk <strong>{active.displayName}</strong>.
-        </p>
+        <InfoBlock icon={Info} title={active.displayName}>
+          <p>{copy.periksa.resultCard.catalogMissing}</p>
+        </InfoBlock>
       ) : (
-        <>
+        <div className="space-y-4">
           {info.about ? (
-            <div>
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-                <Info className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-                {copy.periksa.info.about}
-              </h3>
-              <p className="mt-1 text-base text-ink-muted">{info.about}</p>
-            </div>
+            <InfoBlock icon={Info} title={copy.periksa.info.about}>
+              <p>{info.about}</p>
+            </InfoBlock>
           ) : null}
-
           {info.cause ? (
-            <div className="border-t border-line pt-4">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-                <CircleAlert className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-                {copy.periksa.info.cause}
-              </h3>
-              <p className="mt-1 text-base text-ink-muted">{info.cause}</p>
-            </div>
+            <InfoBlock icon={CircleAlert} title={copy.periksa.info.cause}>
+              <p>{info.cause}</p>
+            </InfoBlock>
           ) : null}
-
           {info.symptoms ? (
-            <div className="border-t border-line pt-4">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-                <CircleAlert className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-                {copy.periksa.info.symptoms}
-              </h3>
-              <p className="mt-1 text-base text-ink-muted">{info.symptoms}</p>
-            </div>
+            <InfoBlock icon={CircleAlert} title={copy.periksa.info.symptoms}>
+              <p>{info.symptoms}</p>
+            </InfoBlock>
           ) : null}
-
           {info.actions && info.actions.length > 0 ? (
-            <div className="border-t border-line pt-4">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-                {copy.periksa.info.actions}
-              </h3>
-              <ol className="mt-2 list-decimal space-y-1 pl-6 text-base text-ink-muted">
+            <InfoBlock icon={ShieldCheck} title={copy.periksa.info.actions}>
+              <ol className="list-decimal space-y-1 pl-5">
                 {info.actions.map((action) => (
                   <li key={action}>{action}</li>
                 ))}
               </ol>
-            </div>
+            </InfoBlock>
           ) : null}
-        </>
+        </div>
       )}
-    </section>
+    </div>
   );
 }

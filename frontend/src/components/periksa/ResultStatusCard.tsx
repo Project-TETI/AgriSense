@@ -1,6 +1,13 @@
-import { AlertTriangle, CircleCheck, CircleHelp, Sun, Focus, Leaf, type LucideIcon } from 'lucide-react';
-import { copy } from '@/lib/copy/id';
+'use client';
+
+import { useId } from 'react';
+import { copy, fillCopy } from '@/lib/copy/id';
+import { resultTones, uncertainTips } from '@/config/periksa';
+import { confidenceLevelLabel, resultHeadline } from '@/lib/inspection-result';
+import { formatConfidencePercent } from '@/lib/format';
 import { ConfidenceMeter } from '@/components/ui/ConfidenceMeter';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 import type { InspectionResult } from '@/types/inspection';
 
 interface ResultStatusCardProps {
@@ -8,114 +15,94 @@ interface ResultStatusCardProps {
   onRetry: () => void;
 }
 
-const TONE: Record<
-  InspectionResult['outcome'],
-  { card: string; marker: string; markerIcon: string; title: string; icon: LucideIcon }
-> = {
-  diseased: {
-    card: 'border-status-danger-line bg-status-danger-soft',
-    marker: 'bg-status-danger',
-    markerIcon: 'text-white',
-    title: 'text-status-danger-ink',
-    icon: AlertTriangle,
-  },
-  healthy: {
-    card: 'border-status-healthy-line bg-status-healthy-soft',
-    marker: 'bg-status-healthy',
-    markerIcon: 'text-white',
-    title: 'text-status-healthy-ink',
-    icon: CircleCheck,
-  },
-  uncertain: {
-    card: 'border-status-caution-line bg-status-caution-soft',
-    marker: 'bg-status-caution',
-    markerIcon: 'text-ink',
-    title: 'text-status-caution-ink',
-    icon: CircleHelp,
-  },
-};
-
-const UNCERTAIN_TIPS: { key: keyof typeof copy.periksa.uncertainTips; icon: LucideIcon }[] = [
-  { key: 'light', icon: Sun },
-  { key: 'focus', icon: Focus },
-  { key: 'angle', icon: Leaf },
-];
-
+/**
+ * Satu kartu hasil untuk tiga keadaan (Sehat, Sakit, Belum pasti), dipakai di
+ * Periksa dan detail Riwayat. Bagian dipisah garis tipis, tanpa kartu di dalam
+ * kartu; warna status hanya di label, ikon, dan meter.
+ */
 export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
-  const tone = TONE[result.outcome];
-  const Icon = tone.icon;
-  const score = result.confidencePercent / 100;
+  const headingId = useId();
+  const tone = resultTones[result.outcome];
+  const texts = copy.periksa.resultCard;
+  const diseases = result.outcome === 'diseased' ? result.detectedDiseases : [];
+
+  const body =
+    result.outcome === 'uncertain'
+      ? texts.uncertainBody
+      : diseases.length === 1
+        ? fillCopy(texts.spotsBody, { count: String(diseases[0].count) })
+        : diseases.length === 0
+          ? copy.periksa.outcome.healthyBody
+          : null;
 
   return (
-    <section className={`flex h-full flex-col gap-4 rounded-card border p-5 md:p-6 ${tone.card}`}>
-      <div className="flex items-start gap-3">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-pill ${tone.marker}`}>
-          <Icon className={`h-6 w-6 ${tone.markerIcon}`} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h2 className={`text-heading font-bold ${tone.title}`}>{copy.periksa.outcome[result.outcome]}</h2>
-          {result.outcome === 'uncertain' ? (
-            <p className="mt-1 text-base text-ink-muted">{copy.periksa.outcome.uncertainBody}</p>
-          ) : (
-            <p className="mt-1 text-base text-ink">
-              {copy.periksa.result.plantLabel}: <strong>{result.plantName}</strong>
-            </p>
-          )}
-          {result.outcome === 'healthy' ? (
-            <p className="mt-1 text-base text-ink-muted">{copy.periksa.outcome.healthyBody}</p>
-          ) : null}
+    <section aria-labelledby={headingId} className="glass-1 divide-y divide-line rounded-card">
+      <div className="space-y-4 p-5 md:p-6">
+        <div className="space-y-2">
+          <StatusBadge status={result.outcome} />
+          <h2 id={headingId} className="break-words text-heading font-bold tracking-tight text-ink">
+            {resultHeadline(result)}
+          </h2>
+          {body ? <p className="text-base text-ink-muted">{body}</p> : null}
         </div>
+        <ConfidenceMeter score={result.confidencePercent / 100} tone={tone.meterTone} showLevel />
       </div>
 
-      {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-ink-muted">
-            {copy.periksa.result.diseaseLabel} ({result.detectedDiseases.length})
-          </p>
-          <ul className="space-y-3">
-            {result.detectedDiseases.map((disease) => (
-              <li
-                key={disease.className}
-                className="rounded-item border border-status-danger-line bg-white/70 p-3 space-y-2"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-base font-bold text-ink">{disease.displayName}</span>
-                  <span className="rounded-pill bg-status-danger-soft px-2.5 py-0.5 text-xs font-semibold text-status-danger-ink">
-                    {disease.count} titik
+      {diseases.length > 1 ? (
+        <div className="p-5 md:p-6">
+          <h3 className="text-title font-bold text-ink">{texts.detectionsTitle}</h3>
+          <ul className="mt-2 divide-y divide-line">
+            {diseases.map((disease) => (
+              <li key={disease.className} className="space-y-2 py-3 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="min-w-0 break-words text-base font-semibold text-ink">
+                    {disease.displayName}
+                  </span>
+                  <span className="text-sm text-ink-muted">
+                    {fillCopy(texts.spots, { count: String(disease.count) })} ·{' '}
+                    {confidenceLevelLabel(disease.confidencePercent)}{' '}
+                    <strong className="font-bold text-ink">
+                      {formatConfidencePercent(disease.confidencePercent)}
+                    </strong>
                   </span>
                 </div>
-                <ConfidenceMeter score={disease.confidencePercent / 100} />
+                <ConfidenceMeter score={disease.confidencePercent / 100} tone={tone.meterTone} decorative />
               </li>
             ))}
           </ul>
         </div>
-      ) : (
-        <ConfidenceMeter score={score} />
-      )}
+      ) : null}
+
+      {diseases.length > 0 ? (
+        <div className="p-5 md:p-6">
+          <DiseaseInfoCard diseases={diseases} />
+        </div>
+      ) : null}
 
       {result.outcome === 'uncertain' ? (
-        <>
-          <ul className="flex flex-col gap-3 border-t border-status-caution-line pt-4">
-            {UNCERTAIN_TIPS.map((tip) => {
-              const TipIcon = tip.icon;
-              const text = copy.periksa.uncertainTips[tip.key];
-              return (
-                <li key={tip.key} className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-brand-50">
-                    <TipIcon className="h-5 w-5 text-brand-700" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-base font-semibold text-ink">{text.title}</span>
-                    <span className="block text-sm text-ink-muted">{text.body}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="space-y-4 p-5 md:p-6">
+          <div>
+            <h3 className="text-title font-bold text-ink">{texts.tipsTitle}</h3>
+            <ul className="mt-2 divide-y divide-line">
+              {uncertainTips.map((tip) => {
+                const TipIcon = tip.icon;
+                const text = copy.periksa.uncertainTips[tip.key];
+                return (
+                  <li key={tip.key} className="flex items-start gap-3 py-3 last:pb-0">
+                    <TipIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block break-words text-base font-semibold text-ink">{text.title}</span>
+                      <span className="block break-words text-sm text-ink-muted">{text.body}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           <button type="button" onClick={onRetry} className="btn-primary h-control w-full px-6 text-base">
             {copy.periksa.outcome.uncertainRetry}
           </button>
-        </>
+        </div>
       ) : null}
     </section>
   );
