@@ -33,7 +33,33 @@ type AuthResponse struct {
 
 // AuthSession is an internal result; handlers serialize only Response.
 type AuthSession struct {
-	Response         AuthResponse
-	RefreshToken     string    `json:"-"`
-	RefreshExpiresAt time.Time `json:"-"`
+	Response             AuthResponse
+	RefreshToken         string    `json:"-"`
+	RefreshExpiresAt     time.Time `json:"-"`
+	VerificationRequired bool      `json:"-"`
+}
+
+type RegisterResponse struct {
+	VerificationRequired bool   `json:"verification_required"`
+	Email                string `json:"email"`
+	Message              string `json:"message"`
+}
+
+type VerifyEmailRequest struct {
+	Email string `json:"email" binding:"required,email"`
+	Code  string `json:"code" binding:"required,len=6"`
+}
+
+type ResendVerificationRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type ForgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type ResetPasswordRequest struct {
+	Email       string `json:"email" binding:"required,email"`
+	Code        string `json:"code" binding:"required,len=6"`
+	NewPassword string `json:"new_password" binding:"required,min=8"`
 }

@@ -34,6 +34,12 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface RegisterVerificationResponse {
+  verification_required: true;
+  email: string;
+  message: string;
+}
+
 export class AuthApiError extends Error {
   constructor(
     readonly status: number,
@@ -87,17 +93,26 @@ function toApiError(status: number, payload: unknown): AuthApiError {
   return new AuthApiError(status, 'AUTH_REQUEST_FAILED', copy.auth.submitError);
 }
 
-async function requestSession(
-  endpoint: 'register' | 'login' | 'refresh',
-  body?: RegisterCredentials | LoginCredentials,
-): Promise<AuthSessionResponse> {
+function isRegisterVerificationResponse(value: unknown): value is RegisterVerificationResponse {
+  return (
+    isRecord(value) &&
+    value.verification_required === true &&
+    typeof value.email === 'string' &&
+    typeof value.message === 'string'
+  );
+}
+
+async function postAuthJson(
+  endpoint: string,
+  body?: unknown,
+): Promise<{ status: number; payload: unknown }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
   const headers = new Headers({
     Accept: 'application/json',
     'X-CSRF-Protection': '1',
   });
-  if (body) headers.set('Content-Type', 'application/json');
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
 
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/auth/${endpoint}`, {
@@ -105,7 +120,7 @@ async function requestSession(
       credentials: 'include',
       cache: 'no-store',
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
 
@@ -120,11 +135,7 @@ async function requestSession(
     }
 
     if (!response.ok) throw toApiError(response.status, payload);
-    if (!isAuthSessionResponse(payload)) {
-      throw new AuthApiError(response.status, 'INVALID_AUTH_RESPONSE', copy.auth.submitError);
-    }
-    setAccessToken(payload.access_token);
-    return payload;
+    return { status: response.status, payload };
   } catch (error) {
     if (controller.signal.aborted) {
       throw new AuthApiError(408, 'AUTH_REQUEST_TIMEOUT', copy.auth.submitError);
@@ -135,8 +146,46 @@ async function requestSession(
   }
 }
 
-export function register(credentials: RegisterCredentials): Promise<AuthSessionResponse> {
-  return requestSession('register', credentials);
+async function requestSession(
+  endpoint: 'login' | 'refresh' | 'verify-email',
+  body?: unknown,
+): Promise<AuthSessionResponse> {
+  const { status, payload } = await postAuthJson(endpoint, body);
+  if (!isAuthSessionResponse(payload)) {
+    throw new AuthApiError(status, 'INVALID_AUTH_RESPONSE', copy.auth.submitError);
+  }
+  setAccessToken(payload.access_token);
+  return payload;
+}
+
+export async function register(
+  credentials: RegisterCredentials,
+): Promise<AuthSessionResponse | RegisterVerificationResponse> {
+  const { status, payload } = await postAuthJson('register', credentials);
+  if (isRegisterVerificationResponse(payload)) {
+    return payload;
+  }
+  if (!isAuthSessionResponse(payload)) {
+    throw new AuthApiError(status, 'INVALID_AUTH_RESPONSE', copy.auth.submitError);
+  }
+  setAccessToken(payload.access_token);
+  return payload;
+}
+
+export function verifyEmail(email: string, code: string): Promise<AuthSessionResponse> {
+  return requestSession('verify-email', { email, code });
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  await postAuthJson('resend-verification', { email });
+}
+
+export async function forgotPassword(email: string): Promise<void> {
+  await postAuthJson('forgot-password', { email });
+}
+
+export async function resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+  await postAuthJson('reset-password', { email, code, new_password: newPassword });
 }
 
 export function login(credentials: LoginCredentials): Promise<AuthSessionResponse> {

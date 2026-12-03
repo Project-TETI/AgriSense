@@ -8,15 +8,17 @@ import (
 )
 
 type User struct {
-	ID            uuid.UUID      `gorm:"type:uuid;primaryKey" json:"id"`
-	Email         string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"email"`
-	Name          string         `gorm:"type:varchar(255);not null" json:"name"`
-	PasswordHash  string         `gorm:"type:text;not null" json:"-"`
-	CreatedAt     time.Time      `gorm:"not null" json:"created_at"`
-	UpdatedAt     time.Time      `gorm:"not null" json:"updated_at"`
-	RefreshTokens []RefreshToken `gorm:"foreignKey:UserID" json:"-"`
-	Inspections   []Inspection   `gorm:"foreignKey:UserID" json:"-"`
-	Locations     []Location     `gorm:"foreignKey:UserID" json:"-"`
+	ID              uuid.UUID       `gorm:"type:uuid;primaryKey" json:"id"`
+	Email           string          `gorm:"type:varchar(255);uniqueIndex;not null" json:"email"`
+	Name            string          `gorm:"type:varchar(255);not null" json:"name"`
+	PasswordHash    string          `gorm:"type:text;not null" json:"-"`
+	EmailVerifiedAt *time.Time      `gorm:"type:timestamp" json:"email_verified_at,omitempty"`
+	CreatedAt       time.Time       `gorm:"not null" json:"created_at"`
+	UpdatedAt       time.Time       `gorm:"not null" json:"updated_at"`
+	RefreshTokens   []RefreshToken  `gorm:"foreignKey:UserID" json:"-"`
+	OTPTokens       []EmailOTPToken `gorm:"foreignKey:UserID" json:"-"`
+	Inspections     []Inspection    `gorm:"foreignKey:UserID" json:"-"`
+	Locations       []Location      `gorm:"foreignKey:UserID" json:"-"`
 }
 
 func (u *User) BeforeCreate(tx *gorm.DB) (err error) {
@@ -39,6 +41,25 @@ type RefreshToken struct {
 func (rt *RefreshToken) BeforeCreate(tx *gorm.DB) (err error) {
 	if rt.ID == uuid.Nil {
 		rt.ID = uuid.New()
+	}
+	return
+}
+
+type EmailOTPToken struct {
+	ID        uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
+	UserID    uuid.UUID  `gorm:"type:uuid;not null;index" json:"user_id"`
+	Purpose   string     `gorm:"type:varchar(32);not null;index" json:"purpose"`
+	CodeHash  string     `gorm:"type:text;not null" json:"-"`
+	Attempts  int        `gorm:"not null;default:0" json:"attempts"`
+	ExpiresAt time.Time  `gorm:"not null" json:"expires_at"`
+	UsedAt    *time.Time `gorm:"type:timestamp" json:"used_at,omitempty"`
+	CreatedAt time.Time  `gorm:"not null" json:"created_at"`
+	User      User       `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE;" json:"-"`
+}
+
+func (t *EmailOTPToken) BeforeCreate(tx *gorm.DB) (err error) {
+	if t.ID == uuid.Nil {
+		t.ID = uuid.New()
 	}
 	return
 }

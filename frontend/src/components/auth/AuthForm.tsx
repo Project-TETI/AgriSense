@@ -9,7 +9,7 @@ import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { AuthApiError, login, register } from '@/services/auth';
+import { AuthApiError, login, register, resendVerification, verifyEmail } from '@/services/auth';
 import { Mascot } from '@/components/Mascot';
 
 type AuthMode = 'login' | 'register';
@@ -137,6 +137,10 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
 
   const submittingRef = useRef(false);
 
@@ -197,20 +201,36 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const email = values.email.trim();
 
-      const session = isRegistration
-        ? await register({
-            name: values.fullName.trim(),
-            email,
-            password: values.password,
-          })
-        : await login({
-            email,
-            password: values.password,
-          });
+      if (isRegistration) {
+        const res = await register({
+          name: values.fullName.trim(),
+          email,
+          password: values.password,
+        });
+        if ('verification_required' in res) {
+          setPendingVerifyEmail(res.email);
+          setOtpCode('');
+          return;
+        }
+        setUser(res.user);
+        router.replace(routes.home);
+        return;
+      }
+
+      const session = await login({
+        email,
+        password: values.password,
+      });
 
       setUser(session.user);
       router.replace(routes.home);
     } catch (error) {
+      if (error instanceof AuthApiError && error.code === 'EMAIL_NOT_VERIFIED') {
+        setPendingVerifyEmail(values.email.trim());
+        setOtpCode('');
+        setFormError(error.message);
+        return;
+      }
       setFormError(
         error instanceof AuthApiError
           ? error.message
@@ -219,6 +239,44 @@ export function AuthForm({ mode }: AuthFormProps) {
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleVerifyOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingVerifyEmail || submittingRef.current) return;
+    const code = otpCode.trim();
+    if (code.length !== 6) {
+      setFormError('Masukkan 6 digit kode OTP dari email Anda.');
+      return;
+    }
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      const session = await verifyEmail(pendingVerifyEmail, code);
+      setUser(session.user);
+      router.replace(routes.home);
+    } catch (error) {
+      setFormError(error instanceof AuthApiError ? error.message : copy.auth.submitError);
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!pendingVerifyEmail || resending) return;
+    setResending(true);
+    setFormError(null);
+    setResendMessage(null);
+    try {
+      await resendVerification(pendingVerifyEmail);
+      setResendMessage('Kode verifikasi baru telah dikirim ke email Anda.');
+    } catch (error) {
+      setFormError(error instanceof AuthApiError ? error.message : copy.auth.submitError);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -433,7 +491,16 @@ export function AuthForm({ mode }: AuthFormProps) {
                       updateField('confirmPassword', value)
                     }
                   />
-                ) : null}
+                ) : (
+                  <div className="flex justify-end">
+                    <Link
+                      href={routes.forgotPassword}
+                      className="text-xs font-semibold text-[#20635B] hover:underline"
+                    >
+                      Lupa kata sandi?
+                    </Link>
+                  </div>
+                )}
 
               </div>
 
@@ -461,6 +528,47 @@ export function AuthForm({ mode }: AuthFormProps) {
               </button>
 
             </form>
+
+            {pendingVerifyEmail ? (
+              <form onSubmit={handleVerifyOtp} className="mt-4 space-y-3 rounded-xl border border-[#CBE2D8] bg-[#F2F9F6] p-4">
+                <p className="text-sm font-semibold text-ink">
+                  Verifikasi Email: <span className="font-bold">{pendingVerifyEmail}</span>
+                </p>
+                <p className="text-xs text-ink-muted">
+                  Masukkan 6 digit kode OTP yang dikirim ke email Anda.
+                </p>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="123456"
+                  aria-label="Kode OTP verifikasi email"
+                  className="glass-2 min-h-touch w-full rounded-item px-4 py-2 text-center text-lg font-bold tracking-[0.35em] text-ink"
+                />
+                {resendMessage ? (
+                  <p className="text-xs font-medium text-status-healthy-ink">{resendMessage}</p>
+                ) : null}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="btn-primary min-h-touch flex-1 px-4 text-sm font-bold"
+                  >
+                    {isSubmitting ? 'Memverifikasi...' : 'Verifikasi & Masuk'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={() => void handleResendOtp()}
+                    className="btn-secondary min-h-touch px-4 text-xs font-semibold"
+                  >
+                    {resending ? 'Mengirim...' : 'Kirim Ulang Kode'}
+                  </button>
+                </div>
+              </form>
+            ) : null}
 
             {/* Login / Register navigation — no divider */}
             <div className="mt-5">

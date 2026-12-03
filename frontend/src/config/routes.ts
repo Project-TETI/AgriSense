@@ -7,6 +7,7 @@ export const routes = {
   landing: '/landing',
   login: '/login',
   register: '/registrasi',
+  forgotPassword: '/lupa-password',
   periksa: '/periksa',
   riwayat: '/riwayat',
   monitoring: '/peta-monitoring',

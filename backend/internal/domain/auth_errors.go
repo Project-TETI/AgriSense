@@ -10,4 +10,6 @@ var (
 	ErrInvalidRefreshToken    = errors.New("invalid refresh token")
 	ErrUserNotFound           = errors.New("user not found")
 	ErrAuthUnavailable        = errors.New("authentication storage unavailable")
+	ErrEmailNotVerified       = errors.New("email not verified")
+	ErrInvalidOTP             = errors.New("invalid or expired otp code")
 )

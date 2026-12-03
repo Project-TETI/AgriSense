@@ -28,6 +28,22 @@ func (s *authServiceStub) Register(context.Context, domain.RegisterRequest) (*do
 	s.calls++
 	return s.session, s.err
 }
+func (s *authServiceStub) VerifyEmail(context.Context, domain.VerifyEmailRequest) (*domain.AuthSession, error) {
+	s.calls++
+	return s.session, s.err
+}
+func (s *authServiceStub) ResendVerification(context.Context, domain.ResendVerificationRequest) error {
+	s.calls++
+	return s.err
+}
+func (s *authServiceStub) ForgotPassword(context.Context, domain.ForgotPasswordRequest) error {
+	s.calls++
+	return s.err
+}
+func (s *authServiceStub) ResetPassword(context.Context, domain.ResetPasswordRequest) error {
+	s.calls++
+	return s.err
+}
 func (s *authServiceStub) Login(context.Context, domain.LoginRequest) (*domain.AuthSession, error) {
 	s.calls++
 	return s.session, s.err
