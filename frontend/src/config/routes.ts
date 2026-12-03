@@ -4,6 +4,7 @@ export const PERIKSA_LOCATION_PARAM = 'lokasi';
 /** Satu sumber alamat halaman aplikasi. */
 export const routes = {
   home: '/',
+  landing: '/landing',
   login: '/login',
   register: '/registrasi',
   periksa: '/periksa',

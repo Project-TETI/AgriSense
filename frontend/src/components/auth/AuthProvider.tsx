@@ -31,7 +31,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function isPublicPath(pathname: string): boolean {
-  return pathname === routes.login || pathname === routes.register;
+  return pathname === routes.landing || pathname === routes.login || pathname === routes.register;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -104,7 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isPublic && checkedPath === pathname && status === 'unauthenticated') {
-      router.replace(routes.login);
+      router.replace(
+        pathname === routes.home ? routes.landing : routes.login
+      );
     }
   }, [checkedPath, isPublic, pathname, router, status]);
 
