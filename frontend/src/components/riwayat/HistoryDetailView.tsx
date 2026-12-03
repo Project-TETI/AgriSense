@@ -11,7 +11,6 @@ import { requestErrorKind, type RequestErrorKind } from '@/lib/request-error';
 import { toDashboardInspection } from '@/services/mappers/dashboard';
 import { toInspectionResult } from '@/services/mappers/inspection';
 import { getInspectionDetail } from '@/services/dashboard-client';
-import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 import { DetectionImagePreview } from '@/components/periksa/DetectionImagePreview';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
 import {
@@ -81,10 +80,9 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
   if (phase === 'loading' || detail === null) {
     return (
       <div className="space-y-5">
-        <SkeletonRegion className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
-          <Skeleton className="aspect-[4/3] rounded-card xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1" />
+        <SkeletonRegion className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          <Skeleton className="aspect-[4/3] rounded-card xl:col-span-5 xl:col-start-1 xl:row-start-1" />
           <Skeleton className="h-64 rounded-card xl:col-span-7 xl:col-start-6 xl:row-start-1" />
-          <Skeleton className="h-48 rounded-card xl:col-span-7 xl:col-start-6 xl:row-start-2" />
         </SkeletonRegion>
       </div>
     );
@@ -95,7 +93,7 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1">
           <ResultStatusCard result={result} onRetry={() => router.push(routes.periksa)} />
           {result.metadata?.isBlurry ? (
@@ -111,7 +109,7 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
           ) : null}
         </div>
 
-        <section className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+        <section className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-start-1">
           <DetectionImagePreview
             src={inspection.imageUrl && !imageFailed ? inspection.imageUrl : undefined}
             alt={fillCopy(copy.riwayat.photoAlt, { plant: result.plantName })}
@@ -123,11 +121,6 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
           <p className="text-sm text-ink-muted">{formatHistoryDateTime(detail.created_at)}</p>
         </section>
 
-        {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
-          <div className="xl:col-span-7 xl:col-start-6 xl:row-start-2">
-            <DiseaseInfoCard diseases={result.detectedDiseases} />
-          </div>
-        ) : null}
       </div>
     </div>
   );

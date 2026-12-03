@@ -375,6 +375,28 @@ export const copy = {
       uncertainBody: 'Hasil belum meyakinkan. Coba foto ulang dengan cahaya lebih terang atau dari sudut lain.',
       uncertainRetry: 'Coba Lagi',
     },
+    resultCard: {
+      /** {plant} = nama tanaman huruf kecil, {disease} = nama penyakit dari data. */
+      headlineHealthy: 'Daun {plant} tampak sehat',
+      headlineDiseased: 'Daun {plant} terkena {disease}',
+      headlineUncertain: 'Hasil belum pasti',
+      uncertainBody: 'Foto belum cukup jelas untuk dibaca.',
+      /** {count} = jumlah titik deteksi pada satu penyakit. */
+      spotsBody: 'Ditemukan di {count} titik pada daun.',
+      /** Penghubung nama penyakit terakhir: "A, B dan C". */
+      listJoiner: ' dan ',
+      confidenceLevel: {
+        high: 'Sangat yakin',
+        medium: 'Cukup yakin',
+        low: 'Kurang yakin',
+      },
+      detectionsTitle: 'Yang ditemukan di daun',
+      /** {count} = jumlah titik deteksi. */
+      spots: '{count} titik',
+      diseaseTabsLabel: 'Pilih penyakit',
+      catalogMissing: 'Penjelasan untuk penyakit ini belum ada di aplikasi. Tanyakan cara menanganinya ke penyuluh pertanian terdekat.',
+      tipsTitle: 'Coba foto ulang dengan cara ini',
+    },
     info: {
       about: 'Tentang penyakit ini',
       cause: 'Penyebab',

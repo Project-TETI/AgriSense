@@ -7,7 +7,6 @@ import { copy } from '@/lib/copy/id';
 import { mainNav } from '@/config/nav';
 import { formatFileSize } from '@/lib/format';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
-import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 import { DetectionImagePreview } from '@/components/periksa/DetectionImagePreview';
 import type { InspectionResult } from '@/types/inspection';
 
@@ -27,7 +26,7 @@ export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: 
     result.imageUrl && result.imageUrl !== failedImageUrl ? result.imageUrl : previewUrl;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
       <div className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1">
         <ResultStatusCard result={result} onRetry={onRetry} />
 
@@ -44,7 +43,7 @@ export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: 
         ) : null}
       </div>
 
-      <div className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+      <div className="glass-1 flex flex-col gap-3 rounded-card p-4 md:p-5 xl:col-span-5 xl:col-start-1 xl:row-start-1">
         <DetectionImagePreview
           src={imageSrc}
           alt={copy.periksa.preview.alt}
@@ -60,13 +59,7 @@ export function ResultView({ result, previewUrl, fileName, fileSize, onRetry }: 
         </p>
       </div>
 
-      {result.outcome === 'diseased' && result.detectedDiseases.length > 0 ? (
-        <div className="xl:col-span-7 xl:col-start-6 xl:row-start-2">
-          <DiseaseInfoCard diseases={result.detectedDiseases} />
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-3 xl:col-span-12 xl:row-start-3">
+      <div className="flex flex-col gap-3 xl:col-span-12 xl:row-start-2">
         <p className="flex items-center gap-2 text-sm text-ink-muted">
           <CircleCheck className="h-5 w-5 shrink-0 text-status-healthy" aria-hidden="true" />
           {copy.periksa.result.saved}
