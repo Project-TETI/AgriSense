@@ -567,3 +567,81 @@
     min-width: 0;
   }
 }
+/**
+ * Foto hero landing: garis pindai sekali saat masuk layar, lalu kotak deteksi
+ * muncul bertahap. Durasi diisi dari config/landing.ts lewat variabel CSS:
+ * --hero-scan-duration, --hero-box-duration, --hero-box-stagger, dan
+ * --hero-box-index per kotak.
+ */
+.hero-detect .hero-scan {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+.hero-detect.is-revealed .hero-scan {
+  animation: hero-scan var(--hero-scan-duration) ease-in-out 1 forwards;
+}
+.hero-detect .hero-box {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.hero-detect.is-revealed .hero-box {
+  animation: hero-box-in var(--hero-box-duration) ease-out forwards;
+  animation-delay: calc(var(--hero-scan-duration) + var(--hero-box-index) * var(--hero-box-stagger));
+}
+@keyframes hero-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hero-box-in {
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-detect .hero-scan { display: none; }
+  .hero-detect .hero-box,
+  .hero-detect.is-revealed .hero-box {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}
+
+/**
+ * Muncul halus sekali saat masuk layar (landing). Durasi dari config/landing.ts
+ * lewat --reveal-duration, --reveal-stagger, dan --reveal-index per elemen.
+ */
+.reveal-on-view .reveal-item {
+  opacity: 0;
+  transform: translateY(theme('spacing.3'));
+}
+.reveal-on-view.is-revealed .reveal-item {
+  animation: reveal-in var(--reveal-duration) ease-out forwards;
+  animation-delay: calc(var(--reveal-index) * var(--reveal-stagger));
+}
+@keyframes reveal-in {
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-view .reveal-item,
+  .reveal-on-view.is-revealed .reveal-item {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}
+
+/**
+ * Panel berbentuk daun (landing): dua sudut berlawanan membulat besar, dua
+ * lainnya kecil. Besar = dua kali token radius kartu; kecil = radius dasar.
+ * --mirror membalik arah daun.
+ */
+.leaf-panel {
+  border-radius:
+    calc(theme('borderRadius.card') * 2) theme('borderRadius.DEFAULT')
+    calc(theme('borderRadius.card') * 2) theme('borderRadius.DEFAULT');
+}
+.leaf-panel--mirror {
+  border-radius:
+    theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2)
+    theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2);
+}

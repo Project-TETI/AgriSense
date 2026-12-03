@@ -3,6 +3,8 @@ import { Camera, CheckCircle2, AlertTriangle, HelpCircle, BookOpen, History } fr
 import { AppShell } from '@/components/layout/AppShell';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
+import { PageBackNav } from '@/components/ui/PageBackNav';
+import { copy } from '@/lib/copy/id';
 import { routes } from '@/config/routes';
 import { upload } from '@/config/upload';
 
@@ -14,6 +16,11 @@ export default function BantuanPage() {
 
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
+            <PageBackNav
+              fallbackHref={routes.home}
+              parentLabel={copy.nav.home}
+              currentLabel={copy.nav.help}
+            />
             <h1 className="text-xl font-bold tracking-tight text-ink">Bantuan & Panduan</h1>
             <p className="mt-1 text-base text-ink-muted">
               Cara mengambil foto daun yang jelas dan membaca hasil pemeriksaan AgriSense.

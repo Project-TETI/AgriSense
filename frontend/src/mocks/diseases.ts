@@ -18,9 +18,9 @@ export const mockDiseases: Disease[] = [
     cause: 'Jamur Alternaria solani yang berkembang di lingkungan lembap.',
     description:
       'Muncul bercak kecil keabusan dengan tepian cokelat tua pada helai daun tua tanaman tomat.',
-    symptoms: 'Bercak cokelat berlingkar konsentris pada daun tua, daun menguning dan rontok.',
+    symptoms: 'Bercak cokelat melingkar konsentris pada daun tua, daun menguning dan rontok.',
     recommendation:
-      'Buang daun yang terinfeksi.\nSemprot fungisida berbahan aktif mankozeb.\nJaga jarak tanam agar sirkulasi udara baik.\nHindari penyiraman dari atas daun.',
+      'Buang daun yang terinfeksi.\nSemprot fungisida berbahan aktif.\nJaga jarak tanam agar sirkulasi udara baik.\nHindari penyiraman dari atas daun.',
     plant: PLANT_TOMATO,
   },
   {

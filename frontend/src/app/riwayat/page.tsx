@@ -21,7 +21,7 @@ export default async function RiwayatPage() {
         <HistoryHeader
           backNav={
             <PageBackNav
-              parentHref={routes.home}
+              fallbackHref={routes.home}
               parentLabel={copy.nav.home}
               currentLabel={copy.riwayat.title}
             />

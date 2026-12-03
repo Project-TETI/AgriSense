@@ -20,7 +20,7 @@ export default async function HistoryDetailPage({ params }: HistoryDetailPagePro
         <HistoryHeader
           backNav={
             <PageBackNav
-              parentHref={routes.riwayat}
+              fallbackHref={routes.riwayat}
               parentLabel={copy.riwayat.title}
               currentLabel={copy.riwayat.detailTitle}
             />

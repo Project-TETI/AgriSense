@@ -32,8 +32,8 @@ export const copy = {
     notifications: 'Pemberitahuan',
     profileMenu: 'Menu akun',
     breadcrumb: 'Jejak halaman',
-    /** {page} diisi nama halaman induk. */
-    backTo: 'Kembali ke {page}',
+    /** Tujuannya halaman terakhir di dalam aplikasi, jadi tanpa nama halaman. */
+    back: 'Kembali',
     logout: 'Keluar',
     loggingOut: 'Sedang keluar…',
   },
@@ -258,6 +258,98 @@ export const copy = {
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
+  landing: {
+    footer: {
+      description: 'Foto satu daun yang bermasalah. AgriSense akan menunjukkan penyakitnya, gejalanya, dan cara menanganinya.',
+      menuTitle: 'Menu',
+      accountTitle: 'Akun',
+      menu: {
+        periksa: 'Periksa daun',
+        penyakit: 'Info penyakit',
+        riwayat: 'Riwayat pemeriksaan',
+        monitoring: 'Peta monitoring',
+      },
+      account: {
+        login: 'Masuk',
+        register: 'Daftar',
+        help: 'Bantuan',
+      },
+      /** {year} = tahun berjalan. */
+      copyright: '© {year} AgriSense',
+    },
+    cta: {
+      title: 'Periksa daun tanaman Anda sekarang.',
+      body: 'Foto satu daun, hasilnya keluar dalam beberapa detik.',
+      primary: 'Periksa daun sekarang',
+      howItWorks: 'Lihat cara kerja',
+      note: 'Hasil AI adalah bantuan awal, bukan pengganti penyuluh pertanian.',
+      photoAlt: 'Foto daun tomat dengan bercak cokelat kecil',
+    },
+    history: {
+      title: 'Lihat hasil pemeriksaan di riwayat dan peta.',
+      body: 'Setiap pemeriksaan tersimpan otomatis. Tandai lokasinya, lalu lihat warna hasilnya di peta.',
+      note: 'Ini hanya contoh tampilan, bukan data sungguhan.',
+      seeAll: 'Lihat semua riwayat',
+      openMap: 'Buka peta monitoring',
+      mapLabel: 'Ilustrasi skematis lokasi pemeriksaan, bukan data atau lokasi sebenarnya',
+    },
+    education: {
+      title: 'Tahu penyakitnya, tahu juga langkahnya.',
+      body: 'Setelah foto diperiksa, AgriSense menjelaskan hasilnya dengan bahasa sederhana.',
+      panels: [
+        { title: 'Apa penyakitnya', body: 'Nama penyakit dan seberapa yakin hasil pemeriksaannya.' },
+        { title: 'Apa tandanya', body: 'Ciri pada daun yang bisa Anda cocokkan sendiri.' },
+        { title: 'Apa yang harus dilakukan', body: 'Langkah penanganan awal yang bisa segera dicoba.' },
+      ],
+    },
+    resultSample: {
+      /** Judul section: bagian titleHighlight diberi warna sorot. */
+      titleHighlight: 'Hasil pemeriksaan',
+      titleRest: ' yang jelas dan mudah dibaca.',
+      body: 'Setiap hasil menjelaskan kondisi tanaman, gejalanya, dan langkah awal yang bisa Anda lakukan.',
+      photoAlt: 'Contoh daun tomat dengan gejala early blight',
+      caption: 'Ini hanya contoh tampilan, bukan hasil pemeriksaan sungguhan.',
+      learnMore: 'Baca info penyakit',
+    },
+    howItWorks: {
+      title: 'Cukup gunakan foto daun.',
+      body: 'Tidak perlu alat tambahan. Ambil foto permukaan daun yang memperlihatkan gejala dengan jelas dan gunakan AgriSense untuk membantu mengenali kondisi tanaman.',
+      stepsLabel: 'Alur pemeriksaan',
+      steps: {
+        capture: 'Unggah foto daun',
+        analyze: 'Analisis AI',
+        result: 'Lihat hasil pemeriksaan',
+      },
+      caption: 'Contoh tampilan pemeriksaan',
+      cta: 'Coba pemeriksaan sekarang',
+    },
+    heroPhoto: {
+      alt: 'Foto daun tomat dengan bercak cokelat kecil; tiga kelompok bercak ditandai kotak deteksi.',
+      captionTitle: 'Pemeriksaan berbasis foto',
+      captionBody: 'Contoh foto daun tanaman. Arahkan atau ketuk kotak untuk melihat hasilnya.',
+      diseases: {
+        leafSpot: 'Bercak daun',
+      },
+      /** {name} = nama penyakit, {percent} = keyakinan, mis. "91%". */
+      boxLabel: '{name}, keyakinan {percent}',
+    },
+    nav: {
+      label: 'Navigasi utama',
+      items: {
+        home: 'Beranda',
+        features: 'Fitur',
+        howItWorks: 'Cara kerja',
+        about: 'Tentang',
+      },
+      login: 'Masuk',
+      register: 'Daftar',
+    },
+  },
+  ui: {
+    select: {
+      placeholder: 'Pilih salah satu',
+    },
+  },
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
@@ -301,6 +393,16 @@ export const copy = {
       title: 'Riwayat belum bisa dimuat',
       body: 'Ini bukan kesalahan Anda. Coba lagi sebentar.',
       action: 'Coba Lagi',
+    },
+    notFound: {
+      title: 'Pemeriksaan tidak ditemukan',
+      body: 'Tautannya mungkin salah, atau hasil pemeriksaan ini sudah tidak ada.',
+      action: 'Lihat Semua Riwayat',
+    },
+    unauthorized: {
+      title: 'Anda belum masuk',
+      body: 'Masuk lagi untuk melihat riwayat pemeriksaan Anda.',
+      action: 'Masuk',
     },
   },
   periksa: {
@@ -359,6 +461,28 @@ export const copy = {
       uncertain: 'Belum pasti',
       uncertainBody: 'Hasil belum meyakinkan. Coba foto ulang dengan cahaya lebih terang atau dari sudut lain.',
       uncertainRetry: 'Coba Lagi',
+    },
+    resultCard: {
+      /** {plant} = nama tanaman huruf kecil, {disease} = nama penyakit dari data. */
+      headlineHealthy: 'Daun {plant} tampak sehat',
+      headlineDiseased: 'Daun {plant} terkena {disease}',
+      headlineUncertain: 'Hasil belum pasti',
+      uncertainBody: 'Foto belum cukup jelas untuk dibaca.',
+      /** {count} = jumlah titik deteksi pada satu penyakit. */
+      spotsBody: 'Ditemukan di {count} titik pada daun.',
+      /** Penghubung nama penyakit terakhir: "A, B dan C". */
+      listJoiner: ' dan ',
+      confidenceLevel: {
+        high: 'Sangat yakin',
+        medium: 'Cukup yakin',
+        low: 'Kurang yakin',
+      },
+      detectionsTitle: 'Yang ditemukan di daun',
+      /** {count} = jumlah titik deteksi. */
+      spots: '{count} titik',
+      diseaseTabsLabel: 'Pilih penyakit',
+      catalogMissing: 'Penjelasan untuk penyakit ini belum ada di aplikasi. Tanyakan cara menanganinya ke penyuluh pertanian terdekat.',
+      tipsTitle: 'Coba foto ulang dengan cara ini',
     },
     info: {
       about: 'Tentang penyakit ini',
