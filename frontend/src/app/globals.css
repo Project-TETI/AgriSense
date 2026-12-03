@@ -465,7 +465,10 @@
     inset: 0;
     width: 100%;
     max-width: none;
-    height: 100dvh;
+    /* --vv-*: area terlihat (useVisualViewportVars), agar footer tidak tertutup
+       bilah browser/keyboard; tanpa variabel tetap 100dvh. */
+    top: var(--vv-top, 0px);
+    height: var(--vv-height, 100dvh);
     max-height: none;
     margin: 0;
     border-radius: 0;

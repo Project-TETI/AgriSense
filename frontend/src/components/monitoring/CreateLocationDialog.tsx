@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
+import { useVisualViewportVars } from '@/hooks/useVisualViewportVars';
 import { copy } from '@/lib/copy/id';
 import { createLocation, getPlants } from '@/services/location-monitoring';
 import type { MonitoringLocationDto, PlantDto } from '@/types/monitoring';
@@ -39,6 +40,7 @@ export function CreateLocationDialog({
   const pointSectionRef = useRef<HTMLElement>(null);
   const submitInFlightRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
+  useVisualViewportVars(dialogRef, open);
   const titleId = useId();
   const plantLabelId = useId();
   const [plantsState, setPlantsState] = useState<PlantState>({ status: 'loading' });
@@ -164,7 +166,7 @@ export function CreateLocationDialog({
       }}
       className="dialog-sheet fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden rounded-none bg-white p-0 shadow-2 backdrop:bg-ink/40 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-card"
     >
-      <div className="flex h-full max-h-dvh flex-col sm:max-h-[90dvh]">
+      <div className="flex h-full flex-col sm:max-h-[90dvh]">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-6">
           <h2 id={titleId} className="text-lg font-bold text-ink sm:text-xl">
             {copy.monitoring.createLocationTitle}
