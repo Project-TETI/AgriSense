@@ -30,7 +30,7 @@ export const MobileTopBar = forwardRef<HTMLButtonElement, MobileTopBarProps>(fun
         onClick={onOpen}
         aria-expanded={isDrawerOpen}
         aria-controls={drawerId}
-        className="glass-2 flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-nav font-semibold text-ink"
+        className="menu-text-button"
       >
         <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
         {copy.nav.menu}
