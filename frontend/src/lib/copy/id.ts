@@ -258,6 +258,87 @@ export const copy = {
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
+  landing: {
+    footer: {
+      navLabel: 'Tautan footer',
+      links: {
+        periksa: 'Periksa daun',
+        penyakit: 'Info penyakit',
+        riwayat: 'Riwayat pemeriksaan',
+        monitoring: 'Peta monitoring',
+        help: 'Bantuan',
+      },
+      /** {year} = tahun berjalan. */
+      copyright: '© {year} AgriSense',
+    },
+    cta: {
+      title: 'Periksa daun tanaman Anda sekarang.',
+      body: 'Foto satu daun, hasilnya keluar dalam beberapa detik.',
+      primary: 'Periksa daun sekarang',
+      howItWorks: 'Lihat cara kerja',
+      note: 'Hasil AI adalah bantuan awal, bukan pengganti penyuluh pertanian.',
+      photoAlt: 'Foto daun tomat dengan bercak cokelat kecil',
+    },
+    history: {
+      title: 'Lihat hasil pemeriksaan di riwayat dan peta.',
+      body: 'Setiap pemeriksaan tersimpan otomatis. Tandai lokasinya, lalu lihat warna hasilnya di peta.',
+      note: 'Ini hanya contoh tampilan, bukan data sungguhan.',
+      seeAll: 'Lihat semua riwayat',
+      openMap: 'Buka peta monitoring',
+      mapLabel: 'Ilustrasi skematis lokasi pemeriksaan, bukan data atau lokasi sebenarnya',
+    },
+    education: {
+      title: 'Tahu penyakitnya, tahu juga langkahnya.',
+      body: 'Setelah foto diperiksa, AgriSense menjelaskan hasilnya dengan bahasa sederhana.',
+      panels: [
+        { title: 'Apa penyakitnya', body: 'Nama penyakit dan seberapa yakin hasil pemeriksaannya.' },
+        { title: 'Apa tandanya', body: 'Ciri pada daun yang bisa Anda cocokkan sendiri.' },
+        { title: 'Apa yang harus dilakukan', body: 'Langkah penanganan awal yang bisa segera dicoba.' },
+      ],
+    },
+    resultSample: {
+      /** Judul section: bagian titleHighlight diberi warna sorot. */
+      titleHighlight: 'Hasil pemeriksaan',
+      titleRest: ' yang jelas dan mudah dibaca.',
+      body: 'Setiap hasil menjelaskan kondisi tanaman, gejalanya, dan langkah awal yang bisa Anda lakukan.',
+      photoAlt: 'Contoh daun tomat dengan gejala early blight',
+      caption: 'Ini hanya contoh tampilan, bukan hasil pemeriksaan sungguhan.',
+      learnMore: 'Baca info penyakit',
+    },
+    howItWorks: {
+      title: 'Cukup gunakan foto daun.',
+      body: 'Tidak perlu alat tambahan. Ambil foto permukaan daun yang memperlihatkan gejala dengan jelas dan gunakan AgriSense untuk membantu mengenali kondisi tanaman.',
+      stepsLabel: 'Alur pemeriksaan',
+      steps: {
+        capture: 'Unggah foto daun',
+        analyze: 'Analisis AI',
+        result: 'Lihat hasil pemeriksaan',
+      },
+      caption: 'Contoh tampilan pemeriksaan',
+      cta: 'Coba pemeriksaan sekarang',
+    },
+    heroPhoto: {
+      alt: 'Foto daun tomat dengan bercak cokelat kecil; tiga kelompok bercak ditandai kotak deteksi.',
+      captionTitle: 'Pemeriksaan berbasis foto',
+      captionBody: 'Contoh foto daun tanaman. Arahkan atau ketuk kotak untuk melihat hasilnya.',
+      diseases: {
+        leafSpot: 'Bercak daun',
+      },
+      /** {name} = nama penyakit, {percent} = keyakinan, mis. "91%". */
+      boxLabel: '{name}, keyakinan {percent}',
+    },
+    nav: {
+      label: 'Navigasi utama',
+      items: {
+        home: 'Beranda',
+        features: 'Fitur',
+        howItWorks: 'Cara kerja',
+        about: 'Tentang',
+      },
+      login: 'Masuk',
+      register: 'Daftar',
+    },
+  },
   ui: {
     select: {
       placeholder: 'Pilih salah satu',

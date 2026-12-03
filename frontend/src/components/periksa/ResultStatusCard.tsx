@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { copy, fillCopy } from '@/lib/copy/id';
-import { resultTones, uncertainTips } from '@/config/periksa';
+import { resultTones, uncertainTips, type MeterTone } from '@/config/periksa';
 import { confidenceLevelLabel, resultHeadline } from '@/lib/inspection-result';
 import { formatConfidencePercent } from '@/lib/format';
 import { ConfidenceMeter } from '@/components/ui/ConfidenceMeter';
@@ -13,6 +13,12 @@ import type { InspectionResult } from '@/types/inspection';
 interface ResultStatusCardProps {
   result: InspectionResult;
   onRetry: () => void;
+  /** Kalimat "Ditemukan di N titik" untuk satu penyakit. Bawaan true (Periksa/Riwayat). */
+  showSpotCount?: boolean;
+  /** Warna meter tingkat yakin utama. Bawaan: warna status (Periksa/Riwayat). */
+  meterTone?: MeterTone;
+  /** Ukuran label meter tingkat yakin utama. Bawaan 'default'. */
+  meterSize?: 'default' | 'body';
 }
 
 /**
@@ -20,7 +26,7 @@ interface ResultStatusCardProps {
  * Periksa dan detail Riwayat. Bagian dipisah garis tipis, tanpa kartu di dalam
  * kartu; warna status hanya di label, ikon, dan meter.
  */
-export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
+export function ResultStatusCard({ result, onRetry, showSpotCount = true, meterTone, meterSize = 'default' }: ResultStatusCardProps) {
   const headingId = useId();
   const tone = resultTones[result.outcome];
   const texts = copy.periksa.resultCard;
@@ -30,7 +36,9 @@ export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
     result.outcome === 'uncertain'
       ? texts.uncertainBody
       : diseases.length === 1
-        ? fillCopy(texts.spotsBody, { count: String(diseases[0].count) })
+        ? showSpotCount
+          ? fillCopy(texts.spotsBody, { count: String(diseases[0].count) })
+          : null
         : diseases.length === 0
           ? copy.periksa.outcome.healthyBody
           : null;
@@ -45,7 +53,7 @@ export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
           </h2>
           {body ? <p className="text-base text-ink-muted">{body}</p> : null}
         </div>
-        <ConfidenceMeter score={result.confidencePercent / 100} tone={tone.meterTone} showLevel />
+        <ConfidenceMeter score={result.confidencePercent / 100} tone={meterTone ?? tone.meterTone} size={meterSize} showLevel />
       </div>
 
       {diseases.length > 1 ? (

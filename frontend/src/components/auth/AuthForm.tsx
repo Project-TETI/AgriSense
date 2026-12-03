@@ -11,6 +11,7 @@ import { PasswordField } from '@/components/auth/PasswordField';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { AuthApiError, login, register, resendVerification, verifyEmail } from '@/services/auth';
 import { Mascot } from '@/components/Mascot';
+import { AuthBackLink } from '@/components/auth/AuthBackLink';
 
 type AuthMode = 'login' | 'register';
 type FieldName = 'fullName' | 'email' | 'password' | 'confirmPassword';
@@ -297,6 +298,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#8BCDB8]/30 blur-3xl"
       />
 
+      <div className="relative flex w-full max-w-[480px] flex-col lg:max-w-[800px]">
+      <AuthBackLink />
+
       {/* Main authentication container */}
       <div className="relative grid w-full max-w-[480px] overflow-hidden rounded-[24px] border border-white/80 bg-white/65 p-1.5 shadow-[0_20px_60px_rgba(15,51,46,0.10)] backdrop-blur-xl lg:min-h-[500px] lg:max-w-[800px] lg:grid-cols-2">
 
@@ -358,17 +362,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </div>
 
             {/* Branding copy */}
-            <div className="relative z-10 mt-3 max-w-[290px] text-center">
-
-              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/50 px-3 py-1.5 text-[10px] font-semibold text-[#20635B]">
-
-                <Leaf
-                  className="h-3 w-3"
-                  aria-hidden="true"
-                />
-
-                Teman tumbuh tanamanmu
-              </span>
+            <div className="relative z-10 mt-5 max-w-[290px] text-center">
 
               <h2 className="text-[24px] font-extrabold leading-[1.2] tracking-tight text-[#0F332E]">
                 Kenali tanamanmu.
@@ -386,11 +380,6 @@ export function AuthForm({ mode }: AuthFormProps) {
 
             </div>
           </div>
-
-          {/* Left panel footer */}
-          <p className="relative z-10 mt-3 hidden text-center text-[10px] font-medium text-[#527A6D] lg:block">
-            AgriSense — Tumbuh lebih baik, bersama.
-          </p>
 
         </aside>
 
@@ -597,6 +586,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
         </section>
 
+      </div>
       </div>
     </main>
   );

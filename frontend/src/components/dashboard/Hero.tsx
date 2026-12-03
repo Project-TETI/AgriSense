@@ -3,7 +3,6 @@ import { Camera } from 'lucide-react';
 import { copy } from '@/lib/copy/id';
 import { mainNav } from '@/config/nav';
 import { Mascot } from '@/components/Mascot';
-import { LeafPattern } from '@/components/dashboard/LeafPattern';
 
 const inspectHref = mainNav.find((item) => item.isPrimary)?.href ?? '/';
 
@@ -14,8 +13,6 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="hero glass-1 relative flex h-full min-h-hero items-center gap-6 overflow-hidden rounded-card p-6 md:p-8"
     >
-      <LeafPattern />
-
       <div className="relative z-10 flex max-w-heroText flex-1 flex-col justify-center gap-5">
         <div>
           <h2 id="hero-title" className="text-xl font-bold tracking-tight text-ink lg:text-2xl">
