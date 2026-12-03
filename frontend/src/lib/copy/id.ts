@@ -558,6 +558,27 @@ export const copy = {
       fromMap: 'Lokasi dari peta sudah dipilih untuk pemeriksaan ini.',
     },
   },
+  help: {
+    title: 'Bantuan dan Panduan',
+    subtitle: 'Cara mengambil foto daun yang jelas dan membaca hasil pemeriksaan AgriSense.',
+    photoTitle: 'Cara memotret daun',
+    /** {maxMb} = batas ukuran unggah dari config/upload.ts. */
+    photoTips: [
+      'Foto di tempat yang terang. Hindari bayangan gelap atau cahaya yang terlalu silau.',
+      'Arahkan kamera ke satu helai daun yang gejalanya paling terlihat.',
+      'Gunakan foto JPEG atau PNG, ukuran paling besar {maxMb} MB.',
+      'Kalau muncul peringatan foto buram, foto ulang dengan tangan yang stabil.',
+    ],
+    statusTitle: 'Arti status hasil',
+    statusHealthy: 'Daun terlihat sehat dan tidak ada gejala penyakit.',
+    statusSick: 'Daun terlihat ada gejala penyakit. Ikuti langkah awal di kartu hasil atau buka Info penyakit.',
+    statusUncertain: 'Hasilnya belum meyakinkan. Foto ulang dengan cahaya lebih terang dan jarak lebih dekat.',
+    quickTitle: 'Akses cepat',
+    quickInspect: 'Periksa daun',
+    quickDiseases: 'Info penyakit',
+    quickHistory: 'Riwayat pemeriksaan',
+    note: 'Hasil AgriSense adalah bantuan awal. Untuk serangan berat atau penyebaran cepat, tanyakan ke penyuluh pertanian setempat.',
+  },
   nav: {
     home: 'Beranda',
     inspect: 'Periksa',
