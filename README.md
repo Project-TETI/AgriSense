@@ -4,7 +4,7 @@ Platform web **deteksi dini penyakit daun tanaman berbasis Computer Vision** dan
 
 - **Live Production (Azure VM):** [https://agrisense-teti.indonesiacentral.cloudapp.azure.com](https://agrisense-teti.indonesiacentral.cloudapp.azure.com)
 - **Rilis Resmi:** [v0.1.0](https://github.com/Project-TETI/AgriSense/releases/tag/v0.1.0)
-- **Dokumentasi:** [docs/index.md](docs/index.md) · [Arsitektur Azure & Jaringan](azure-architecture-plan.md) · [Panduan Deployment](steps.md)
+- **Dokumentasi:** [docs/index.md](docs/index.md)
 
 ![Halaman Utama AgriSense](docs/images/ui-landing.jpg)
 
