@@ -31,7 +31,12 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function isPublicPath(pathname: string): boolean {
-  return pathname === routes.landing || pathname === routes.login || pathname === routes.register;
+  return (
+    pathname === routes.landing ||
+    pathname === routes.login ||
+    pathname === routes.register ||
+    pathname === routes.forgotPassword
+  );
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

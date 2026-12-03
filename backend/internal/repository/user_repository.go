@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/Project-TETI/AgriSense/backend/internal/domain"
 	"github.com/google/uuid"
@@ -14,6 +15,8 @@ type UserRepository interface {
 	Create(ctx context.Context, user *domain.User) error
 	FindByEmail(ctx context.Context, email string) (*domain.User, error)
 	FindByID(ctx context.Context, id uuid.UUID) (*domain.User, error)
+	MarkEmailVerified(ctx context.Context, id uuid.UUID, verifiedAt time.Time) error
+	UpdatePasswordHash(ctx context.Context, id uuid.UUID, passwordHash string) error
 }
 
 type userRepository struct {
@@ -56,4 +59,16 @@ func (r *userRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.Us
 		return nil, authDBError(err)
 	}
 	return &user, nil
+}
+
+func (r *userRepository) MarkEmailVerified(ctx context.Context, id uuid.UUID, verifiedAt time.Time) error {
+	return authDBError(r.db.WithContext(ctx).Model(&domain.User{}).
+		Where("id = ? AND email_verified_at IS NULL", id).
+		Update("email_verified_at", &verifiedAt).Error)
+}
+
+func (r *userRepository) UpdatePasswordHash(ctx context.Context, id uuid.UUID, passwordHash string) error {
+	return authDBError(r.db.WithContext(ctx).Model(&domain.User{}).
+		Where("id = ?", id).
+		Update("password_hash", passwordHash).Error)
 }

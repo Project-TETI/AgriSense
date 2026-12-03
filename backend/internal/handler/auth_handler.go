@@ -32,6 +32,10 @@ func NewAuthHandler(authService service.AuthService, httpConfig config.AuthHTTPC
 func (h *AuthHandler) RegisterRoutes(group *gin.RouterGroup, jwtSecret string) {
 	posts := group.Group("")
 	posts.POST("/register", middleware.AuthRateLimit(5, time.Minute), middleware.AuthBodyLimit(), h.Register)
+	posts.POST("/verify-email", middleware.AuthRateLimit(10, time.Minute), middleware.AuthBodyLimit(), h.VerifyEmail)
+	posts.POST("/resend-verification", middleware.AuthRateLimit(3, time.Minute), middleware.AuthBodyLimit(), h.ResendVerification)
+	posts.POST("/forgot-password", middleware.AuthRateLimit(3, time.Minute), middleware.AuthBodyLimit(), h.ForgotPassword)
+	posts.POST("/reset-password", middleware.AuthRateLimit(5, time.Minute), middleware.AuthBodyLimit(), h.ResetPassword)
 	posts.POST("/login", middleware.AuthRateLimit(10, time.Minute), middleware.AuthBodyLimit(), h.Login)
 	posts.POST("/refresh", middleware.AuthRateLimit(60, time.Minute), middleware.AuthBodyLimit(), h.RefreshToken)
 	posts.POST("/logout", middleware.AuthRateLimit(60, time.Minute), middleware.AuthBodyLimit(), h.Logout)
@@ -57,6 +61,10 @@ func writeAuthError(c *gin.Context, err error) {
 		status, code, message = http.StatusNotFound, "USER_NOT_FOUND", "Pengguna tidak ditemukan"
 	case errors.Is(err, domain.ErrAuthUnavailable):
 		status, code, message = http.StatusServiceUnavailable, "AUTH_SERVICE_UNAVAILABLE", "Layanan autentikasi sementara tidak tersedia"
+	case errors.Is(err, domain.ErrEmailNotVerified):
+		status, code, message = http.StatusForbidden, "EMAIL_NOT_VERIFIED", "Email belum diverifikasi. Silakan masukkan kode verifikasi dari email Anda."
+	case errors.Is(err, domain.ErrInvalidOTP):
+		status, code, message = http.StatusBadRequest, "INVALID_OTP", "Kode OTP tidak valid atau sudah kedaluwarsa"
 	}
 	if status >= 500 {
 		// Do not log SQL errors here: driver details can contain credential hashes.
@@ -77,8 +85,74 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		writeAuthError(c, err)
 		return
 	}
+	if session.VerificationRequired {
+		c.JSON(http.StatusCreated, domain.RegisterResponse{
+			VerificationRequired: true,
+			Email:                session.Response.User.Email,
+			Message:              "Kode verifikasi telah dikirim ke email Anda.",
+		})
+		return
+	}
 	h.setRefreshTokenCookie(c, session.RefreshToken, session.RefreshExpiresAt)
 	c.JSON(http.StatusCreated, session.Response)
+}
+
+func (h *AuthHandler) VerifyEmail(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var req domain.VerifyEmailRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeAuthError(c, domain.ErrInvalidInput)
+		return
+	}
+	session, err := h.authService.VerifyEmail(c.Request.Context(), req)
+	if err != nil {
+		writeAuthError(c, err)
+		return
+	}
+	h.setRefreshTokenCookie(c, session.RefreshToken, session.RefreshExpiresAt)
+	c.JSON(http.StatusOK, session.Response)
+}
+
+func (h *AuthHandler) ResendVerification(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var req domain.ResendVerificationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeAuthError(c, domain.ErrInvalidInput)
+		return
+	}
+	if err := h.authService.ResendVerification(c.Request.Context(), req); err != nil {
+		writeAuthError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Jika email terdaftar dan belum terverifikasi, kode baru telah dikirim."})
+}
+
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var req domain.ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeAuthError(c, domain.ErrInvalidInput)
+		return
+	}
+	if err := h.authService.ForgotPassword(c.Request.Context(), req); err != nil {
+		writeAuthError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Jika email terdaftar, kode reset kata sandi telah dikirim."})
+}
+
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var req domain.ResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeAuthError(c, domain.ErrInvalidInput)
+		return
+	}
+	if err := h.authService.ResetPassword(c.Request.Context(), req); err != nil {
+		writeAuthError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Kata sandi berhasil diperbarui. Silakan masuk kembali."})
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
