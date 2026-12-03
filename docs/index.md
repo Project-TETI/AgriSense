@@ -56,7 +56,7 @@ AgriSense dibangun dengan arsitektur *3-Tier* berbasis kontainer Docker agar rin
 
 - **Frontend:** Next.js 14 (App Router, *Standalone SSR*), TypeScript, Tailwind CSS, dan Leaflet.
 - **Backend API:** Go 1.26 (Gin & GORM), autentikasi JWT + *Refresh Token* HttpOnly, pengiriman OTP via Gmail SMTP, serta *signed URL* untuk akses foto privat.
-- **Database & Storage:** PostgreSQL 16 (8 migrasi skema relasional *multi-detection*) dan **Azure Blob Storage** untuk penyimpanan foto inspeksi.
+- **Database & Storage:** PostgreSQL 16 dan **Azure Blob Storage** untuk penyimpanan foto inspeksi.
 - **Arsitektur AI (ONNX Runtime CPU):**
   - *Pre-validation* ukuran/resolusi (maks. 5 MB, 20 MP) dan ketajaman citra (*Laplacian Variance*).
   - **RT-DETRv2-R18vd (FP32 ONNX):** Deteksi multi-penyakit (`640×640`, *confidence threshold* `0.60`, *class-aware NMS* `IoU 0.70`).
@@ -74,10 +74,6 @@ Seluruh perubahan kode divalidasi otomatis sebelum rilis melalui pipeline **GitH
 - **Backend Go (`go test -race ./...`):** 20 berkas uji unit dan integrasi terhadap PostgreSQL 16 nyata (autentikasi JWT/OTP, katalog, inspeksi multi-deteksi, lokasi peta, dan adapter penyimpanan).
 - **Layanan ML (`unittest`):** 3 rangkaian uji untuk validasi citra/blur, *post-processing* RT-DETRv2 + *class-aware NMS*, dan ketersediaan model 3 komoditas.
 - **Frontend & Infrastruktur:** Pemeriksaan `npm run lint`, *production SSR build*, validasi Docker Compose, serta *post-deploy smoke test* (`monitor.sh smoke`).
-
-Dokumentasi teknis lengkap tersedia di repositori:
-- [Rancangan Arsitektur Cloud & Jaringan (`azure-architecture-plan.md`)](https://github.com/Project-TETI/AgriSense/blob/main/azure-architecture-plan.md)
-- [Panduan Deployment Produksi (`steps.md`)](https://github.com/Project-TETI/AgriSense/blob/main/steps.md)
 
 ---
 
