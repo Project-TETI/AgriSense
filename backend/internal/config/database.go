@@ -42,6 +42,7 @@ func InitDB() (*gorm.DB, error) {
 	err = db.AutoMigrate(
 		&domain.User{},
 		&domain.RefreshToken{},
+		&domain.EmailOTPToken{},
 		&domain.Plant{},
 		&domain.Disease{},
 		&domain.Location{},

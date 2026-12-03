@@ -83,6 +83,11 @@ services:
       TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
       ML_SERVICE_URL: http://ml:8000
       INSPECTION_STORAGE_DIR: /app/data/inspections
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
       - inspection_data:/app/data
     depends_on:

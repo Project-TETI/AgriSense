@@ -1,0 +1,31 @@
+{
+  "name": "maize",
+  "display_name": "Jagung",
+  "description": "Tanaman jagung (Zea mays).",
+  "diseases": [
+    {
+      "class_name": "common_rust",
+      "display_name": "Karat daun jagung",
+      "cause": "Puccinia sorghi",
+      "description": "Penyakit jamur yang menimbulkan pustul atau bintik karat berwarna cokelat kemerahan pada kedua sisi helai daun jagung.",
+      "symptoms": "Bintik kecil memanjang berwarna cokelat kemerahan seperti karat yang menonjol di permukaan atas dan bawah daun, kemudian berubah kehitaman.",
+      "recommendation": "Gunakan varietas jagung yang tahan terhadap penyakit karat daun pada musim tanam berikutnya.\nPangkas atau buang daun bagian bawah yang terinfeksi berat jika masih memungkinkan.\nAtur jarak tanam dan bersihkan gulma agar sirkulasi udara antar tanaman tetap baik.\nLakukan rotasi tanaman dengan tanaman non-serealia.\nKonsultasikan penggunaan fungisida yang sesuai dengan penyuluh pertanian setempat."
+    },
+    {
+      "class_name": "gray_leaf_spot",
+      "display_name": "Bercak daun kelabu",
+      "cause": "Cercospora zeae-maydis",
+      "description": "Penyakit jamur yang berkembang cepat pada kondisi hangat dan lembap, mengurangi luas daun hijau untuk pengisian tongkol.",
+      "symptoms": "Bercak persegi panjang berwarna abu-abu hingga cokelat pucat yang dibatasi oleh tulang daun sejajar.",
+      "recommendation": "Lakukan rotasi tanaman minimal satu musim dengan tanaman non-inang seperti kedelai atau kacang-kacangan.\nBenamkan atau bersihkan sisa batang dan daun jagung setelah panen untuk memutus siklus spora.\nAtur jarak tanam agar kelembapan di sekitar tajuk tidak terlalu tinggi.\nPilih varietas jagung toleran bercak daun kelabu.\nKonsultasikan penyemprotan fungisida preventif dengan penyuluh pertanian."
+    },
+    {
+      "class_name": "northern_leaf_blight",
+      "display_name": "Hawar daun utara",
+      "cause": "Exserohilum turcicum",
+      "description": "Penyakit jamur yang menyebabkan lesi memanjang besar menyerupai cerutu pada daun jagung dan dapat menurunkan bobot tongkol secara nyata.",
+      "symptoms": "Bercak memanjang berbentuk elips atau cerutu berwarna hijau keabu-abuan yang kemudian mengering menjadi cokelat jerami.",
+      "recommendation": "Gunakan benih varietas tahan hawar daun utara pada penanaman berikutnya.\nBersihkan sisa tanaman terinfeksi dari lahan setelah panen.\nLakukan rotasi tanaman dengan komoditas non-jagung.\nJaga drainase lahan dan hindari penanaman terlalu rapat.\nKonsultasikan pengendalian fungisida yang tepat dengan penyuluh pertanian jika serangan meluas ke daun atas."
+    }
+  ]
+}

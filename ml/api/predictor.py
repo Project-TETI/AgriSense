@@ -11,7 +11,7 @@ import onnxruntime as ort
 
 from .leaf_detector import LeafDetector
 
-CONFIDENCE_THRESHOLD = 0.40
+CONFIDENCE_THRESHOLD = 0.60
 DEFAULT_IMAGE_SIZE = 640
 SUPPORTED_MODEL_TYPES = {"rtdetr_onnx"}
 PLANT_CODE_PATTERN = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
@@ -244,16 +244,6 @@ class MultiModelService:
         if plant_key not in self.models:
             self.load_plant_model(plant_key)
 
-        leaf_meta = None
-        if self.leaf_detector.session is None:
-            self.leaf_detector.load()
-        if self.leaf_detector.session is not None:
-            leaf_meta = self.leaf_detector.detect(image_bytes)
-            if leaf_meta is None:
-                raise NotLeafError(
-                    "Image does not appear to contain a plant leaf. Please capture a clear photo of a leaf."
-                )
-
         model = self.models[plant_key]
         classes = self.class_names[plant_key]
         cfg = self.configs.get(plant_key, PlantConfig())
@@ -270,6 +260,19 @@ class MultiModelService:
         result = postprocess_rtdetr(
             logits, pred_boxes, orig_w, orig_h, classes, cfg.confidence_threshold, cfg.nms_iou_threshold
         )
+        if result["detections"]:
+            return result, None
+
+        leaf_meta = None
+        if self.leaf_detector.session is None:
+            self.leaf_detector.load()
+        if self.leaf_detector.session is not None:
+            leaf_meta = self.leaf_detector.detect(image_bytes)
+            if leaf_meta is None:
+                raise NotLeafError(
+                    "Image does not appear to contain a plant leaf. Please capture a clear photo of a leaf."
+                )
+
         return result, leaf_meta
 
 

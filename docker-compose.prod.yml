@@ -90,6 +90,11 @@ services:
       ML_SERVICE_URL: http://ml:8000
       INSPECTION_STORAGE_DIR: /tmp/inspections
       AZURE_BLOB_CONTAINER_SAS_URL: ${AZURE_BLOB_CONTAINER_SAS_URL:?AZURE_BLOB_CONTAINER_SAS_URL is required}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     depends_on:
       postgres:
         condition: service_healthy
