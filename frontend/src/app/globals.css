@@ -567,3 +567,41 @@
     min-width: 0;
   }
 }
+/**
+ * Foto hero landing: garis pindai sekali saat masuk layar, lalu kotak deteksi
+ * muncul bertahap. Durasi diisi dari config/landing.ts lewat variabel CSS:
+ * --hero-scan-duration, --hero-box-duration, --hero-box-stagger, dan
+ * --hero-box-index per kotak.
+ */
+.hero-detect .hero-scan {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+.hero-detect.is-revealed .hero-scan {
+  animation: hero-scan var(--hero-scan-duration) ease-in-out 1 forwards;
+}
+.hero-detect .hero-box {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.hero-detect.is-revealed .hero-box {
+  animation: hero-box-in var(--hero-box-duration) ease-out forwards;
+  animation-delay: calc(var(--hero-scan-duration) + var(--hero-box-index) * var(--hero-box-stagger));
+}
+@keyframes hero-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hero-box-in {
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-detect .hero-scan { display: none; }
+  .hero-detect .hero-box,
+  .hero-detect.is-revealed .hero-box {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}

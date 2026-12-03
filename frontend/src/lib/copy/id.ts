@@ -258,6 +258,41 @@ export const copy = {
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
+  landing: {
+    howItWorks: {
+      title: 'Cukup gunakan foto daun.',
+      body: 'Tidak perlu alat tambahan. Ambil foto permukaan daun yang memperlihatkan gejala dengan jelas dan gunakan AgriSense untuk membantu mengenali kondisi tanaman.',
+      stepsLabel: 'Alur pemeriksaan',
+      steps: {
+        capture: 'Unggah foto daun',
+        analyze: 'Analisis AI',
+        result: 'Lihat hasil pemeriksaan',
+      },
+      caption: 'Contoh tampilan pemeriksaan',
+      cta: 'Coba pemeriksaan sekarang',
+    },
+    heroPhoto: {
+      alt: 'Foto daun tomat dengan bercak cokelat kecil; tiga kelompok bercak ditandai kotak deteksi.',
+      captionTitle: 'Pemeriksaan berbasis foto',
+      captionBody: 'Contoh foto daun tanaman. Arahkan atau ketuk kotak untuk melihat hasilnya.',
+      diseases: {
+        leafSpot: 'Bercak daun',
+      },
+      /** {name} = nama penyakit, {percent} = keyakinan, mis. "91%". */
+      boxLabel: '{name}, keyakinan {percent}',
+    },
+    nav: {
+      label: 'Navigasi utama',
+      items: {
+        home: 'Beranda',
+        features: 'Fitur',
+        howItWorks: 'Cara kerja',
+        about: 'Tentang',
+      },
+      login: 'Masuk',
+      register: 'Daftar',
+    },
+  },
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
