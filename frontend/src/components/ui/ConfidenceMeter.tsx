@@ -11,6 +11,11 @@ interface ConfidenceMeterProps {
   tone?: MeterTone;
   /** Tampilkan kata tingkat yakin ("Sangat yakin") di samping angka. */
   showLevel?: boolean;
+  /**
+   * 'default': label kecil, bar 8px (daftar, Periksa, Riwayat).
+   * 'body': label seukuran teks isi kartu, jarak 8px, bar 6px (kartu contoh landing).
+   */
+  size?: 'default' | 'body';
 }
 
 export function ConfidenceMeter({
@@ -18,7 +23,9 @@ export function ConfidenceMeter({
   decorative = false,
   tone = 'brand',
   showLevel = false,
+  size = 'default',
 }: ConfidenceMeterProps) {
+  const isBody = size === 'body';
   const percent = confidencePercent(score);
   const label = formatConfidencePercent(percent);
   const toneClass = meterToneClasses[tone];
@@ -36,10 +43,10 @@ export function ConfidenceMeter({
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <span className="whitespace-nowrap text-xs text-ink-muted">
+        <span className={`whitespace-nowrap text-ink-muted ${isBody ? 'text-base' : 'text-xs'}`}>
           {copy.history.confidence}
         </span>
-        <span className="whitespace-nowrap text-sm text-ink">
+        <span className={`whitespace-nowrap text-ink ${isBody ? 'text-base' : 'text-sm'}`}>
           {showLevel ? (
             <span className="font-semibold">{confidenceLevelLabel(percent)} · </span>
           ) : null}
@@ -47,7 +54,7 @@ export function ConfidenceMeter({
         </span>
       </div>
       <div
-        className={`mt-1 h-2 w-full overflow-hidden rounded-pill ${toneClass.track}`}
+        className={`w-full overflow-hidden rounded-pill ${isBody ? 'mt-2 h-1.5' : 'mt-1 h-2'} ${toneClass.track}`}
         role="progressbar"
         aria-label={copy.history.confidence}
         aria-valuenow={percent}

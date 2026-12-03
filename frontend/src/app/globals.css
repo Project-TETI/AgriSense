@@ -607,26 +607,64 @@
 }
 
 /**
- * Muncul halus sekali saat masuk layar (landing). Durasi dari config/landing.ts
- * lewat --reveal-duration, --reveal-stagger, dan --reveal-index per elemen.
+ * Animasi muncul landing: satu gaya (naik + fade), hanya opacity dan transform,
+ * jadi tanpa layout shift. Durasi/easing dari config/landing.ts lewat
+ * --reveal-duration dan --reveal-ease (akar landing); jeda per item lewat
+ * --reveal-delay. Fase dari hook useReveal di atribut data-reveal:
+ * idle/shown = tampil biasa (tanpa JS, atau sudah terlihat saat dimuat),
+ * armed = tersembunyi di luar layar, revealing = animasi, settled = statis.
+ * .reveal-load: animasi sekali saat halaman dimuat (hero), murni CSS.
  */
-.reveal-on-view .reveal-item {
-  opacity: 0;
-  transform: translateY(theme('spacing.3'));
+.reveal,
+.reveal-load {
+  --reveal-distance: theme('spacing.3');
 }
-.reveal-on-view.is-revealed .reveal-item {
-  animation: reveal-in var(--reveal-duration) ease-out forwards;
-  animation-delay: calc(var(--reveal-index) * var(--reveal-stagger));
+@media (min-width: theme('screens.md')) {
+  .reveal,
+  .reveal-load {
+    --reveal-distance: theme('spacing.5');
+  }
+}
+.reveal[data-reveal='armed'] .reveal-item,
+.reveal[data-reveal='revealing'] .reveal-item {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+}
+.reveal .reveal-item--pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.reveal[data-reveal='armed'] .reveal-item--pop,
+.reveal[data-reveal='revealing'] .reveal-item--pop {
+  transform: scale(0.6);
+}
+.reveal[data-reveal='revealing'] .reveal-item {
+  will-change: opacity, transform;
+  animation: reveal-in var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms) forwards;
+}
+.reveal-load {
+  animation: reveal-load var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms) both;
 }
 @keyframes reveal-in {
   to { opacity: 1; transform: none; }
 }
+@keyframes reveal-load {
+  from { opacity: 0; transform: translateY(var(--reveal-distance)); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .reveal-on-view .reveal-item,
-  .reveal-on-view.is-revealed .reveal-item {
-    opacity: 1;
-    transform: none;
+  .reveal .reveal-item,
+  .reveal-load {
+    opacity: 1 !important;
+    transform: none !important;
     animation: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Gulir halus ke tautan jangkar, hanya di landing dan hanya tanpa reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-smooth-scroll]) {
+    scroll-behavior: smooth;
   }
 }
 
@@ -644,4 +682,10 @@
   border-radius:
     theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2)
     theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2);
+}
+
+/* Sembunyikan tombol lihat/hapus bawaan Edge/IE; aplikasi punya tombol mata sendiri (PasswordField). */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
 }

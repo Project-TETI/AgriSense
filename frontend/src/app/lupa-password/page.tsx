@@ -7,6 +7,7 @@ import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 import { AuthApiError, forgotPassword, resetPassword } from '@/services/auth';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { AuthBackLink } from '@/components/auth/AuthBackLink';
 
 type Step = 'request' | 'reset' | 'done';
 
@@ -64,6 +65,8 @@ export default function ForgotPasswordPage() {
       id="konten-utama"
       className="flex min-h-screen items-center justify-center bg-brand-50 px-4 py-8"
     >
+      <div className="flex w-full max-w-md flex-col">
+      <AuthBackLink />
       <div className="w-full max-w-md rounded-card border border-line bg-white p-6 shadow-2 sm:p-8">
         <Link href={routes.login} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -154,6 +157,7 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         )}
+      </div>
       </div>
     </main>
   );

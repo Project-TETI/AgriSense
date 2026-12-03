@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { resultSample, revealMotion } from '@/config/landing';
+import { resultSample } from '@/config/landing';
 import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 import { landingResultSample } from '@/lib/landing-result-sample';
-import { useInView } from '@/hooks/useInView';
+import { revealDelay } from '@/lib/landing-reveal';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
+import { Reveal } from '@/components/landing/Reveal';
 
 /** Kartu contoh tidak menampilkan tombol coba lagi (hanya muncul pada "Belum pasti"). */
 const noop = () => undefined;
@@ -27,23 +28,14 @@ const noop = () => undefined;
 export function ResultSampleSection() {
   const texts = copy.landing.resultSample;
   const result = useMemo(() => landingResultSample(), []);
-  const [rootRef, inView] = useInView<HTMLDivElement>(revealMotion.inViewThreshold);
 
-  const rootStyle = {
-    '--reveal-duration': `${revealMotion.durationMs}ms`,
-    '--reveal-stagger': `${revealMotion.staggerMs}ms`,
-  } as CSSProperties;
-
+  // Langkah 2 dan 3 section (judul 0, penjelasan 1): foto dulu, kartu menyusul.
   return (
-    <div
-      ref={rootRef}
-      style={rootStyle}
-      className={`reveal-on-view mt-8 ${inView ? 'is-revealed' : ''}`}
-    >
+    <Reveal className="mt-8">
       <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:gap-12">
         <div
           className="reveal-item relative aspect-[4/3] min-w-0 overflow-hidden rounded-card bg-brand-100 md:aspect-auto md:h-full"
-          style={{ '--reveal-index': 0 } as CSSProperties}
+          style={revealDelay(2)}
         >
           <Image
             src={resultSample.photo.src}
@@ -55,12 +47,12 @@ export function ResultSampleSection() {
           />
         </div>
 
-        <div className="reveal-item min-w-0" style={{ '--reveal-index': 1 } as CSSProperties}>
-          <ResultStatusCard result={result} onRetry={noop} showSpotCount={false} />
+        <div className="reveal-item min-w-0" style={revealDelay(3)}>
+          <ResultStatusCard result={result} onRetry={noop} showSpotCount={false} meterTone="brand" meterSize="body" />
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between md:gap-6">
+      <div className="reveal-item mt-4 flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between md:gap-6" style={revealDelay(3)}>
         <p className="min-w-0 text-sm text-ink-muted">{texts.caption}</p>
         <Link
           href={routes.penyakit}
@@ -70,6 +62,6 @@ export function ResultSampleSection() {
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </div>
-    </div>
+    </Reveal>
   );
 }
