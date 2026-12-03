@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  ArrowRight, ArrowUpRight, BookOpen, Camera, CheckCircle2, ChevronRight,
-  History, Leaf, MapPin, Search, ShieldCheck, Sprout,
+  ArrowDown, ArrowRight, BookOpen, Camera, ChevronRight,
+  History, Leaf, MapPin,
 } from 'lucide-react';
-import { Mascot } from '@/components/Mascot';
 import { LandingNavbar } from '@/components/landing/LandingNavbar';
 import { HeroDetectionPhoto } from '@/components/landing/HeroDetectionPhoto';
 import { PhotoStepsSection } from '@/components/landing/PhotoStepsSection';
 import { ResultSampleSection } from '@/components/landing/ResultSampleSection';
+import { LeafPanelsSection } from '@/components/landing/LeafPanelsSection';
+import { ctaPhoto } from '@/config/landing';
+import { resultTones } from '@/config/periksa';
 import { routes } from '@/config/routes';
-import { copy } from '@/lib/copy/id';
+import { copy, fillCopy } from '@/lib/copy/id';
+import type { InspectionOutcome } from '@/types/inspection';
 
 export const metadata: Metadata = {
   title: 'AgriSense — Kenali Kondisi Tanaman dari Satu Foto',
@@ -25,7 +28,6 @@ const glass = 'glass-1 rounded-card';
 const inner = 'rounded-item border border-line bg-brand-50';
 const primary = 'btn-primary min-h-touch px-5 py-3 text-sm';
 const secondary = 'btn-secondary min-h-touch px-5 py-3 text-sm';
-const eyebrow = 'text-xs font-bold uppercase tracking-[0.14em] text-brand-700';
 const heading = 'text-[28px] font-extrabold leading-[1.18] tracking-[-0.035em] text-ink sm:text-[36px]';
 const body = 'text-base leading-relaxed text-ink-muted';
 
@@ -36,16 +38,55 @@ const landingNavItems: [href: string, label: string][] = [
   ['#tentang', copy.landing.nav.items.about],
 ];
 
-const education = [
-  { icon: Leaf, title: 'Gejala & karakteristik', description: 'Kenali ciri visual pada daun yang dapat menunjukkan gangguan kesehatan tanaman.', items: ['Perubahan warna daun', 'Pola bercak dan kerusakan', 'Karakteristik gejala visual'] },
-  { icon: Search, title: 'Memahami kondisi', description: 'Pelajari informasi tentang kondisi tanaman dan faktor yang berkaitan dengan gejala.', items: ['Informasi kondisi tanaman', 'Penyebab yang mungkin', 'Pemahaman hasil pemeriksaan'] },
-  { icon: ShieldCheck, title: 'Pengendalian awal', description: 'Temukan informasi langkah awal perawatan yang dapat dipertimbangkan sesuai kondisi tanaman.', items: ['Panduan perawatan', 'Pencegahan lanjutan', 'Langkah pengendalian awal'] },
+const examples: { image: string; title: string; detail: string; status: InspectionOutcome }[] = [
+  { image: '/images/penyakit/tomato/early_blight.jpg', title: 'Daun tomat', detail: 'Bercak daun', status: 'diseased' },
+  { image: '/images/contoh-daun-baik.png', title: 'Foto daun', detail: 'Contoh kondisi sehat', status: 'healthy' },
+  { image: '/images/penyakit/tomato/late_blight.jpg', title: 'Daun tomat', detail: 'Hawar daun', status: 'diseased' },
 ];
 
-const examples = [
-  { image: '/images/penyakit/tomato/early_blight.jpg', title: 'Daun tomat', detail: 'Bercak daun', state: 'Perlu perhatian', caution: true },
-  { image: '/images/contoh-daun-baik.png', title: 'Foto daun', detail: 'Contoh kondisi sehat', state: 'Sehat', caution: false },
-  { image: '/images/penyakit/tomato/late_blight.jpg', title: 'Daun tomat', detail: 'Hawar daun', state: 'Perlu perhatian', caution: true },
+/** Titik peta (HEAD); status menentukan warna, sama dengan lencana riwayat. */
+const mapDots: { x: number; y: number; status: InspectionOutcome }[] = [
+  { x: 89, y: 68, status: 'healthy' },
+  { x: 193, y: 128, status: 'healthy' },
+  { x: 304, y: 58, status: 'diseased' },
+  { x: 384, y: 159, status: 'healthy' },
+  { x: 255, y: 171, status: 'diseased' },
+];
+
+const DOT_FILL: Record<InspectionOutcome, string> = {
+  healthy: 'fill-status-healthy',
+  diseased: 'fill-status-danger',
+  uncertain: 'fill-ink-muted',
+};
+const DOT_BG: Record<InspectionOutcome, string> = {
+  healthy: 'bg-status-healthy',
+  diseased: 'bg-status-danger',
+  uncertain: 'bg-ink-muted',
+};
+const mapLegend: InspectionOutcome[] = ['healthy', 'diseased'];
+
+/** Satu gaya untuk semua tautan footer: area ketuk 44px lewat padding (py-3 + baris 20px), teks 15px, fokus putih di latar gelap. */
+const footerLink =
+  'inline-flex items-center rounded-item py-3 text-nav text-brand-100 underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
+const footerColumns: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: copy.landing.footer.menuTitle,
+    links: [
+      { href: routes.periksa, label: copy.landing.footer.menu.periksa },
+      { href: routes.penyakit, label: copy.landing.footer.menu.penyakit },
+      { href: routes.riwayat, label: copy.landing.footer.menu.riwayat },
+      { href: routes.monitoring, label: copy.landing.footer.menu.monitoring },
+    ],
+  },
+  {
+    title: copy.landing.footer.accountTitle,
+    links: [
+      { href: routes.login, label: copy.landing.footer.account.login },
+      { href: routes.register, label: copy.landing.footer.account.register },
+      { href: routes.help, label: copy.landing.footer.account.help },
+    ],
+  },
 ];
 
 function Brand({ dark = false }: { dark?: boolean }) {
@@ -67,17 +108,17 @@ function Brand({ dark = false }: { dark?: boolean }) {
 function HistoryPreview() {
   return (
     <div className={`${glass} flex flex-col p-4 sm:p-5`}>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-base font-extrabold"><History className="h-5 w-5 text-brand-700" aria-hidden="true" /> Riwayat pemeriksaan</h3><span className="text-xs text-ink-muted">Contoh data</span></div>
+      <h3 className="flex items-center gap-2 text-base font-extrabold"><History className="h-5 w-5 text-brand-700" aria-hidden="true" /> Riwayat pemeriksaan</h3>
       <div className="mt-4 flex-1 space-y-2.5">
         {examples.map((item) => (
           <div key={item.image} className={`${inner} flex flex-wrap items-center gap-3 p-2.5 sm:flex-nowrap`}>
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-item bg-brand-100"><Image src={item.image} alt="" fill sizes="48px" className="object-cover" /></div>
             <div className="min-w-0 flex-1"><p className="text-sm font-bold">{item.title}</p><p className="text-xs text-ink-muted">{item.detail}</p></div>
-            <span className={`rounded-pill border px-2.5 py-1 text-xs font-semibold ${item.caution ? 'border-status-caution-line bg-status-caution-soft text-status-caution-ink' : 'border-status-healthy-line bg-status-healthy-soft text-status-healthy-ink'}`}>{item.state}</span>
+            <span className={`rounded-pill border px-2.5 py-1 text-xs font-semibold ${resultTones[item.status].labelClass}`}>{resultTones[item.status].label}</span>
           </div>
         ))}
       </div>
-      <Link href={routes.riwayat} className={`${secondary} mt-4 w-full`}>Lihat semua riwayat <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
+      <div className="mt-auto pt-4"><Link href={routes.riwayat} className={`${secondary} w-full`}>{copy.landing.history.seeAll} <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link></div>
     </div>
   );
 }
@@ -85,16 +126,16 @@ function HistoryPreview() {
 function MapPreview() {
   return (
     <div className={`${glass} flex flex-col p-4 sm:p-5`}>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-base font-extrabold"><MapPin className="h-5 w-5 text-brand-700" aria-hidden="true" /> Peta monitoring</h3><span className="text-xs text-ink-muted">Ilustrasi peta</span></div>
-      <svg viewBox="0 0 500 230" className="mt-4 block w-full rounded-item border border-line bg-brand-50" role="img" aria-label="Ilustrasi skematis lokasi pemeriksaan, bukan data atau lokasi sebenarnya">
+      <h3 className="flex items-center gap-2 text-base font-extrabold"><MapPin className="h-5 w-5 text-brand-700" aria-hidden="true" /> Peta monitoring</h3>
+      <svg viewBox="0 0 500 230" className="mt-4 block w-full rounded-item border border-line bg-brand-50" role="img" aria-label={copy.landing.history.mapLabel}>
         <path d="M0 0H500V35L405 70 320 35 220 78 110 31 0 70Z M0 230V150L105 120 185 174 285 136 392 190 500 151V230Z" className="fill-brand-200" />
         <path d="M0 80L105 43 211 91 302 43 398 86 500 54M0 190L110 137 204 190 295 151 390 207 500 170" fill="none" className="stroke-brand-300" strokeWidth="2" />
         <path d="M-10 92Q120 37 205 108T510 125M84 -10Q156 77 104 138T148 240M350 -10Q312 85 374 147T410 240M-10 209L510 42" fill="none" className="stroke-white" strokeWidth="10" />
         <path d="M-10 92Q120 37 205 108T510 125M84 -10Q156 77 104 138T148 240M350 -10Q312 85 374 147T410 240" fill="none" className="stroke-line" strokeWidth="1.5" />
-        {[[89,68],[193,128],[304,58],[384,159],[255,171]].map(([x,y],i) => <g key={i}><circle cx={x} cy={y} r="19" className={i===2 || i===4 ? 'fill-status-caution' : 'fill-status-healthy'} opacity=".23"/><circle cx={x} cy={y} r="7" className={`stroke-white ${i===2 || i===4 ? 'fill-status-caution' : 'fill-status-healthy'}`} strokeWidth="2"/></g>)}
+        {mapDots.map(({ x, y, status }) => <g key={`${x}-${y}`}><circle cx={x} cy={y} r="19" className={DOT_FILL[status]} opacity=".23"/><circle cx={x} cy={y} r="7" className={`stroke-white ${DOT_FILL[status]}`} strokeWidth="2"/></g>)}
       </svg>
-      <div className="mt-3 flex flex-wrap gap-4 text-xs font-medium text-ink-muted"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-pill bg-status-healthy" /> Sehat</span><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-pill bg-status-caution" /> Perlu perhatian</span></div>
-      <Link href={routes.monitoring} className={`${secondary} mt-4 w-full`}>Buka peta monitoring <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      <div className="mt-3 flex flex-wrap gap-4 text-xs font-medium text-ink-muted">{mapLegend.map((status) => <span key={status} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-pill ${DOT_BG[status]}`} /> {resultTones[status].label}</span>)}</div>
+      <div className="mt-auto pt-4"><Link href={routes.monitoring} className={`${secondary} w-full`}>{copy.landing.history.openMap} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></div>
     </div>
   );
 }
@@ -102,8 +143,7 @@ function MapPreview() {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#E8F5F2] bg-[linear-gradient(135deg,#E8F5F2_0%,#DCEDE8_50%,#E5F5F0_100%)] text-ink">
-      <LandingNavbar containerClassName={wrap}>
-        <Brand />
+      <LandingNavbar containerClassName={wrap} brand={<Brand />} navItems={landingNavItems}>
         <nav aria-label={copy.landing.nav.label} className="order-last flex w-full flex-wrap items-center justify-center gap-1 text-sm font-semibold text-ink-muted lg:order-none lg:w-auto">
           {landingNavItems.map(([href, label]) => <a key={href} href={href} className="rounded-item px-3 py-2 hover:bg-brand-50 hover:text-brand-700">{label}</a>)}
         </nav>
@@ -148,8 +188,8 @@ export default function LandingPage() {
         {/* 03 / RESULT TRANSPARENCY */}
         <section id="fitur" className="scroll-mt-40 bg-brand-100">
           <div className={`${wrap} py-12 sm:py-16`}>
-            <h2 className={`${heading} mt-3 max-w-[720px]`}><span className="text-brand-700">Transparansi hasil</span> dalam setiap pemeriksaan.</h2>
-            <p className={`${body} mt-3 max-w-[650px]`}>Informasi kondisi tanaman, gejala, dan langkah pengendalian awal disajikan secara terstruktur agar mudah dipahami.</p>
+            <h2 className={`${heading} mt-3 max-w-[720px]`}><span className="text-brand-700">{copy.landing.resultSample.titleHighlight}</span>{copy.landing.resultSample.titleRest}</h2>
+            <p className={`${body} mt-3 max-w-[650px]`}>{copy.landing.resultSample.body}</p>
             <ResultSampleSection />
           </div>
         </section>
@@ -157,35 +197,59 @@ export default function LandingPage() {
         {/* 04 / EDUCATION — the three thematic cards in the reference */}
         <section id="edukasi" className="scroll-mt-40">
           <div className={`${wrap} py-12 sm:py-16`}>
-            <div className="mx-auto max-w-[670px] text-center"><p className={eyebrow}>Edukasi penyakit tanaman</p><h2 className={`${heading} mt-3`}>Hasil tidak berhenti pada nama penyakit.</h2><p className={`${body} mt-3`}>Pahami gejala, kondisi tanaman, serta langkah pengendalian awal dalam satu platform.</p></div>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">{education.map(({icon: Icon,title,description,items}) => <article key={title} className={`${glass} flex flex-col p-5 sm:p-6`}><span className="flex h-12 w-12 items-center justify-center rounded-item bg-brand-100 text-brand-700"><Icon className="h-6 w-6" aria-hidden="true" /></span><h3 className="mt-4 text-lg font-extrabold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-ink-muted">{description}</p><ul className="mt-4 space-y-2 border-t border-line pt-4">{items.map(item => <li key={item} className="flex items-start gap-2 text-sm text-ink-muted"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />{item}</li>)}</ul></article>)}</div>
+            <div className="mx-auto max-w-[670px] text-center"><h2 className={heading}>{copy.landing.education.title}</h2><p className={`${body} mt-3`}>{copy.landing.education.body}</p></div>
+            <LeafPanelsSection />
           </div>
         </section>
 
         {/* 05 / HISTORY AND MONITORING */}
         <section className="bg-brand-100">
-          <div className={`${wrap} py-12 sm:py-16`}><p className={eyebrow}>Riwayat & monitoring</p><h2 className={`${heading} mt-3 max-w-[740px]`}>Riwayat pemeriksaan dan peta persebaran hasil pemeriksaan.</h2><p className={`${body} mt-3 max-w-[650px]`}>Pantau hasil pemeriksaan yang tersimpan serta lokasi yang dicatat melalui dashboard AgriSense.</p><div className="mt-8 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]"><HistoryPreview /><MapPreview /></div></div>
+          <div className={`${wrap} py-12 sm:py-16`}><h2 className={`${heading} max-w-[740px]`}>{copy.landing.history.title}</h2><p className={`${body} mt-3 max-w-[650px]`}>{copy.landing.history.body}</p><div className="mt-8 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]"><HistoryPreview /><MapPreview /></div><p className="mt-4 text-sm text-ink-muted">{copy.landing.history.note}</p></div>
         </section>
 
         {/* 06 / FINAL CTA */}
         <section id="tentang" className="scroll-mt-40">
           <div className={`${wrap} py-12 sm:py-16`}>
-            <div className="relative isolate grid items-center gap-6 overflow-hidden surface-accent rounded-card border border-brand-700 p-7 shadow-2 sm:p-10 lg:grid-cols-[1fr_220px]">
-              <div className="relative"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-100"><Sprout className="h-4 w-4" aria-hidden="true" /> Tumbuh lebih baik, bersama</p><h2 className="mt-4 max-w-[590px] text-[30px] font-extrabold leading-tight tracking-tight sm:text-[38px]">Mulai memahami kondisi tanaman Anda.</h2><p className="mt-4 max-w-[560px] text-base leading-relaxed text-brand-50">Gunakan foto daun untuk mendapatkan informasi pemeriksaan awal dan menentukan langkah perawatan berikutnya.</p><div className="mt-6 flex flex-wrap gap-3"><Link href={routes.periksa} className="inline-flex min-h-touch items-center gap-2 rounded-card bg-brand-50 px-5 py-3 text-sm font-bold text-brand-800 shadow-1 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Camera className="h-4 w-4" aria-hidden="true" /> Mulai Periksa Sekarang</Link><a href="#cara-kerja" className="inline-flex min-h-touch items-center gap-2 rounded-card border border-white px-5 py-3 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Pelajari AgriSense <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a></div><p className="mt-5 text-xs leading-relaxed text-brand-50">Hasil AI merupakan pemeriksaan awal, bukan pengganti penilaian ahli.</p></div>
-              <div aria-hidden="true" className="relative mx-auto flex h-[190px] w-full max-w-[210px] items-center justify-center [&_svg]:h-auto [&_svg]:max-h-full [&_svg]:w-full"><Mascot /></div>
+            <div className="grid gap-6 rounded-card bg-brand-700 p-7 text-white sm:p-10 md:grid-cols-5 md:items-stretch md:gap-10">
+              <div className="min-w-0 md:col-span-3 md:self-center">
+                <h2 className="max-w-[590px] text-[30px] font-extrabold leading-tight tracking-tight sm:text-[38px]">{copy.landing.cta.title}</h2>
+                <p className="mt-4 max-w-[560px] text-base leading-relaxed text-brand-50">{copy.landing.cta.body}</p>
+                <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                  <Link href={routes.periksa} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card bg-brand-50 px-5 py-3 text-sm font-bold text-brand-800 shadow-1 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"><Camera className="h-4 w-4 shrink-0" aria-hidden="true" /> {copy.landing.cta.primary}</Link>
+                  <a href="#cara-kerja" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card border-2 border-white/70 bg-white/10 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/15 active:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:w-auto">{copy.landing.cta.howItWorks} <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" /></a>
+                </div>
+                <p className="mt-5 text-sm leading-relaxed text-brand-50">{copy.landing.cta.note}</p>
+              </div>
+              <div className="leaf-panel relative aspect-[4/3] min-w-0 overflow-hidden bg-brand-800 md:col-span-2 md:aspect-auto md:h-full">
+                <Image src={ctaPhoto.src} alt={copy.landing.cta.photoAlt} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" style={{ objectPosition: ctaPhoto.focus }} />
+              </div>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="bg-ink text-brand-100">
-        <div className={`${wrap} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_0.8fr]`}>
-          <div><Brand dark /><p className="mt-4 max-w-[300px] text-sm leading-relaxed">Pemeriksaan kondisi tanaman berbasis foto dengan bantuan AI, untuk mendukung perawatan tanaman Anda.</p></div>
-          <nav aria-label="Navigasi footer" className="flex flex-col items-start gap-3 text-sm"><h3 className="font-bold text-white">Navigasi</h3><a href="#beranda">Beranda</a><a href="#fitur">Fitur</a><a href="#cara-kerja">Cara kerja</a><a href="#tentang">Tentang</a></nav>
-          <nav aria-label="Fitur aplikasi" className="flex flex-col items-start gap-3 text-sm"><h3 className="font-bold text-white">Produk</h3><Link href={routes.periksa}>Pemeriksaan daun</Link><Link href={routes.penyakit}>Informasi penyakit</Link><Link href={routes.riwayat}>Riwayat pemeriksaan</Link><Link href={routes.monitoring}>Peta monitoring</Link></nav>
-          <nav aria-label="Akun" className="flex flex-col items-start gap-3 text-sm"><h3 className="font-bold text-white">Akun</h3><Link href={routes.login}>Masuk</Link><Link href={routes.register}>Daftar</Link><Link href={routes.help}>Bantuan</Link></nav>
+        <div className={`${wrap} grid gap-8 pb-6 pt-12 md:grid-cols-[auto_auto_auto] md:items-start md:justify-between md:gap-x-12`}>
+          <div className="min-w-0">
+            <Brand dark />
+            <p className="mt-4 max-w-sm text-nav leading-relaxed text-brand-100">{copy.landing.footer.description}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-8 md:contents">
+            {footerColumns.map((column) => (
+              <nav key={column.title} aria-label={column.title} className="min-w-0">
+                <h3 className="text-sm font-bold text-white">{column.title}</h3>
+                <ul className="mt-1">
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className={footerLink}>{link.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        <div className={wrap}><div className="border-t border-brand-800 py-5 text-xs text-brand-200">© AgriSense — Tumbuh lebih baik, bersama.</div></div>
+        <div className={wrap}><div className="border-t border-brand-800 py-5 text-xs text-brand-200">{fillCopy(copy.landing.footer.copyright, { year: String(new Date().getFullYear()) })}</div></div>
       </footer>
     </div>
   );

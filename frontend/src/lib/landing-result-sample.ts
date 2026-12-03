@@ -5,8 +5,8 @@ import type { InspectionResult } from '@/types/inspection';
 
 /**
  * Hasil contoh untuk landing, dibentuk seperti respons backend lalu dipetakan
- * dengan mapper yang sama dengan Periksa, sehingga kartunya identik. Isi gejala,
- * penyebab, dan penanganan berasal dari katalog penyakit (mocks/diseases.ts).
+ * dengan mapper yang sama dengan Periksa, sehingga kartunya identik. Isi gejala
+ * dan penanganan berasal dari katalog penyakit (mocks/diseases.ts).
  */
 export function landingResultSample(): InspectionResult {
   const entry = mockDiseases.find(
@@ -47,5 +47,16 @@ export function landingResultSample(): InspectionResult {
     created_at: new Date(0).toISOString(),
   };
 
-  return toInspectionResult(dto);
+  const result = toInspectionResult(dto);
+  // Kartu contoh hanya memuat Gejala dan Yang perlu dilakukan; penyebab dan
+  // deskripsi katalog tidak ditampilkan di landing.
+  return {
+    ...result,
+    detectedDiseases: result.detectedDiseases.map((disease) => ({
+      ...disease,
+      info: disease.info
+        ? { symptoms: disease.info.symptoms, actions: disease.info.actions }
+        : undefined,
+    })),
+  };
 }

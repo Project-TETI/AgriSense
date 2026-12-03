@@ -87,7 +87,13 @@ export const resultSample = {
   diseaseClass: 'early_blight',
   confidence: 0.88,
   spotCount: 3,
-  photo: { src: '/images/penyakit/tomato/early_blight.jpg', width: 800, height: 447 },
+  photo: {
+    src: '/images/penyakit/tomato/early_blight.jpg',
+    width: 800,
+    height: 447,
+    /** object-position: titik daun yang sakit, agar tetap terlihat saat foto dipotong. */
+    focus: '52% 55%',
+  },
 } as const;
 
 /** Muncul halus sekali saat masuk layar; dimatikan oleh prefers-reduced-motion. */
@@ -95,4 +101,11 @@ export const revealMotion = {
   inViewThreshold: 0.2,
   durationMs: 450,
   staggerMs: 120,
+} as const;
+
+/** Foto CTA penutup: foto hero yang sama, fokus pada daun saat dipotong. */
+export const ctaPhoto = {
+  src: heroPhoto.src,
+  /** object-position: tengah daun pada foto hero. */
+  focus: '55% 45%',
 } as const;

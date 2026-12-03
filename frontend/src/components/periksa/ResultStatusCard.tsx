@@ -13,6 +13,8 @@ import type { InspectionResult } from '@/types/inspection';
 interface ResultStatusCardProps {
   result: InspectionResult;
   onRetry: () => void;
+  /** Kalimat "Ditemukan di N titik" untuk satu penyakit. Bawaan true (Periksa/Riwayat). */
+  showSpotCount?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface ResultStatusCardProps {
  * Periksa dan detail Riwayat. Bagian dipisah garis tipis, tanpa kartu di dalam
  * kartu; warna status hanya di label, ikon, dan meter.
  */
-export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
+export function ResultStatusCard({ result, onRetry, showSpotCount = true }: ResultStatusCardProps) {
   const headingId = useId();
   const tone = resultTones[result.outcome];
   const texts = copy.periksa.resultCard;
@@ -30,7 +32,9 @@ export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
     result.outcome === 'uncertain'
       ? texts.uncertainBody
       : diseases.length === 1
-        ? fillCopy(texts.spotsBody, { count: String(diseases[0].count) })
+        ? showSpotCount
+          ? fillCopy(texts.spotsBody, { count: String(diseases[0].count) })
+          : null
         : diseases.length === 0
           ? copy.periksa.outcome.healthyBody
           : null;

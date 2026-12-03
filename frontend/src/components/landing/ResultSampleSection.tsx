@@ -10,14 +10,19 @@ import { copy } from '@/lib/copy/id';
 import { landingResultSample } from '@/lib/landing-result-sample';
 import { useInView } from '@/hooks/useInView';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
-import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 
 /** Kartu contoh tidak menampilkan tombol coba lagi (hanya muncul pada "Belum pasti"). */
 const noop = () => undefined;
 
 /**
- * Isi section "Transparansi hasil": foto contoh di kiri, kartu hasil dari
- * komponen yang sama dengan Periksa/Riwayat di kanan (dipakai tanpa diubah).
+ * Isi section "Transparansi hasil": foto contoh di kiri, kartu hasil yang sama
+ * dengan Periksa/Riwayat di kanan (status + tingkat yakin, Gejala, Yang perlu
+ * dilakukan).
+ *
+ * Desktop: grid dua kolom; sel foto tanpa rasio (md:aspect-auto) dan tanpa isi
+ * dalam alur, sehingga tinggi baris = tinggi kartu dan foto (object-cover)
+ * meregang mengisinya. Di bawah grid satu baris: caption rata kiri, tautan rata
+ * kanan. HP: foto rasio 4/3, kartu, lalu caption dan tautan bertumpuk.
  */
 export function ResultSampleSection() {
   const texts = copy.landing.resultSample;
@@ -33,12 +38,12 @@ export function ResultSampleSection() {
     <div
       ref={rootRef}
       style={rootStyle}
-      className={`reveal-on-view mt-8 grid items-start gap-6 md:grid-cols-2 md:gap-8 lg:gap-12 ${inView ? 'is-revealed' : ''}`}
+      className={`reveal-on-view mt-8 ${inView ? 'is-revealed' : ''}`}
     >
-      <figure className="reveal-item min-w-0" style={{ '--reveal-index': 0 } as CSSProperties}>
+      <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:gap-12">
         <div
-          className="relative w-full overflow-hidden rounded-card bg-brand-100"
-          style={{ aspectRatio: `${resultSample.photo.width} / ${resultSample.photo.height}` }}
+          className="reveal-item relative aspect-[4/3] min-w-0 overflow-hidden rounded-card bg-brand-100 md:aspect-auto md:h-full"
+          style={{ '--reveal-index': 0 } as CSSProperties}
         >
           <Image
             src={resultSample.photo.src}
@@ -46,17 +51,20 @@ export function ResultSampleSection() {
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover"
+            style={{ objectPosition: resultSample.photo.focus }}
           />
         </div>
-        <figcaption className="mt-3 text-sm text-ink-muted">{texts.caption}</figcaption>
-      </figure>
 
-      <div className="reveal-item min-w-0 space-y-4" style={{ '--reveal-index': 1 } as CSSProperties}>
-        <ResultStatusCard result={result} onRetry={noop} />
-        <DiseaseInfoCard diseases={result.detectedDiseases} />
+        <div className="reveal-item min-w-0" style={{ '--reveal-index': 1 } as CSSProperties}>
+          <ResultStatusCard result={result} onRetry={noop} showSpotCount={false} />
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between md:gap-6">
+        <p className="min-w-0 text-sm text-ink-muted">{texts.caption}</p>
         <Link
           href={routes.penyakit}
-          className="inline-flex min-h-touch items-center gap-2 text-sm font-bold text-brand-700 hover:underline"
+          className="inline-flex min-h-touch shrink-0 items-center gap-2 text-sm font-bold text-brand-700 hover:underline"
         >
           {texts.learnMore}
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

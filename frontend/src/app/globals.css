@@ -629,3 +629,19 @@
     animation: none !important;
   }
 }
+
+/**
+ * Panel berbentuk daun (landing): dua sudut berlawanan membulat besar, dua
+ * lainnya kecil. Besar = dua kali token radius kartu; kecil = radius dasar.
+ * --mirror membalik arah daun.
+ */
+.leaf-panel {
+  border-radius:
+    calc(theme('borderRadius.card') * 2) theme('borderRadius.DEFAULT')
+    calc(theme('borderRadius.card') * 2) theme('borderRadius.DEFAULT');
+}
+.leaf-panel--mirror {
+  border-radius:
+    theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2)
+    theme('borderRadius.DEFAULT') calc(theme('borderRadius.card') * 2);
+}
