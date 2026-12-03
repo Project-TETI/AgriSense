@@ -260,18 +260,12 @@ export const copy = {
   },
   landing: {
     footer: {
-      description: 'Foto satu daun yang bermasalah. AgriSense akan menunjukkan penyakitnya, gejalanya, dan cara menanganinya.',
-      menuTitle: 'Menu',
-      accountTitle: 'Akun',
-      menu: {
+      navLabel: 'Tautan footer',
+      links: {
         periksa: 'Periksa daun',
         penyakit: 'Info penyakit',
         riwayat: 'Riwayat pemeriksaan',
         monitoring: 'Peta monitoring',
-      },
-      account: {
-        login: 'Masuk',
-        register: 'Daftar',
         help: 'Bantuan',
       },
       /** {year} = tahun berjalan. */

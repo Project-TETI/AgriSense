@@ -96,11 +96,24 @@ export const resultSample = {
   },
 } as const;
 
-/** Muncul halus sekali saat masuk layar; dimatikan oleh prefers-reduced-motion. */
+/**
+ * Animasi muncul landing (satu gaya: naik + fade, sekali saja). Jarak gerak di
+ * globals.css (token spacing: 12px HP, 20px md ke atas). Dimatikan oleh
+ * prefers-reduced-motion.
+ */
 export const revealMotion = {
-  inViewThreshold: 0.2,
-  durationMs: 450,
-  staggerMs: 120,
+  /** Bagian elemen yang harus terlihat sebelum animasi dimulai. */
+  inViewThreshold: 0.15,
+  durationMs: 600,
+  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  /** Jeda antar-langkah dalam satu section (judul, penjelasan, isi). */
+  staggerMs: 80,
+  /** Jeda teks hero ke foto hero saat halaman dimuat. */
+  heroStaggerMs: 100,
+  /** Jeda antar-panel daun edukasi. */
+  panelStaggerMs: 100,
+  /** Jeda antar-penanda peta riwayat. */
+  markerStaggerMs: 120,
 } as const;
 
 /** Foto CTA penutup: foto hero yang sama, fokus pada daun saat dipotong. */

@@ -62,7 +62,7 @@ export function LandingNavbar({ containerClassName, brand, navItems, children }:
             data-scrolled={scrolled || undefined}
             className={`relative -mx-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border px-3 transition-[padding,background-color,border-color,box-shadow,border-radius] motion-reduce:transition-none sm:-mx-5 sm:px-5 ${
               scrolled
-                ? 'glass-2 rounded-card py-2 sm:py-2.5'
+                ? 'glass-2 rounded-card py-2 sm:py-2.5 md:px-8'
                 : 'rounded-none border-transparent bg-transparent py-3 shadow-none sm:py-4'
             }`}
             style={transitionStyle}
