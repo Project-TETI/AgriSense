@@ -258,6 +258,11 @@ export const copy = {
     logoutError: 'Gagal keluar. Coba lagi.',
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
+  ui: {
+    select: {
+      placeholder: 'Pilih salah satu',
+    },
+  },
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
@@ -301,6 +306,16 @@ export const copy = {
       title: 'Riwayat belum bisa dimuat',
       body: 'Ini bukan kesalahan Anda. Coba lagi sebentar.',
       action: 'Coba Lagi',
+    },
+    notFound: {
+      title: 'Pemeriksaan tidak ditemukan',
+      body: 'Tautannya mungkin salah, atau hasil pemeriksaan ini sudah tidak ada.',
+      action: 'Lihat Semua Riwayat',
+    },
+    unauthorized: {
+      title: 'Anda belum masuk',
+      body: 'Masuk lagi untuk melihat riwayat pemeriksaan Anda.',
+      action: 'Masuk',
     },
   },
   periksa: {

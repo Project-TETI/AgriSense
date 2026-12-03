@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Leaf } from 'lucide-react';
+import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 import { formatConfidence, formatDateTimeShort } from '@/lib/format';
 import { presentationForHistory } from '@/lib/inspection-status';
@@ -51,7 +52,7 @@ export function InspectionRow({ inspection }: InspectionRowProps) {
   return (
     <li className="inspection-row">
       <Link
-        href={`/riwayat/${inspection.id}`}
+        href={routes.riwayatDetail(inspection.id)}
         className="glass-2 inspection-grid min-h-row gap-3 rounded-card p-3 transition-[transform,box-shadow,border-color] hover:-translate-y-px hover:border-brand-300 hover:shadow-2 focus-visible:-translate-y-px focus-visible:border-brand-300 focus-visible:shadow-2"
       >
         <InspectionPhoto

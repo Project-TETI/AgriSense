@@ -54,7 +54,7 @@ export function RecentInspections() {
     <Panel
       title={copy.history.heading}
       titleId="recent-inspections-title"
-      action={<PanelLink href="/riwayat" label={copy.actions.seeAllHistory} />}
+      action={<PanelLink href={routes.riwayat} label={copy.actions.seeAllHistory} />}
     >
       {state === 'loading' ? (
         <RecentInspectionsSkeleton />

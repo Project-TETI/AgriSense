@@ -7,13 +7,18 @@ import { AlertTriangle } from 'lucide-react';
 import { routes } from '@/config/routes';
 import { copy, fillCopy } from '@/lib/copy/id';
 import { formatHistoryDateTime } from '@/lib/format';
+import { requestErrorKind, type RequestErrorKind } from '@/lib/request-error';
 import { toDashboardInspection } from '@/services/mappers/dashboard';
 import { toInspectionResult } from '@/services/mappers/inspection';
 import { getInspectionDetail } from '@/services/dashboard-client';
 import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 import { DetectionImagePreview } from '@/components/periksa/DetectionImagePreview';
 import { ResultStatusCard } from '@/components/periksa/ResultStatusCard';
-import { HistoryError } from '@/components/riwayat/HistoryNotice';
+import {
+  HistoryError,
+  HistoryNotFound,
+  HistoryUnauthorized,
+} from '@/components/riwayat/HistoryNotice';
 import { Skeleton, SkeletonRegion } from '@/components/ui/Skeleton';
 import type { InspectionResponseDto } from '@/services/mappers/inspection';
 
@@ -29,6 +34,7 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
   const router = useRouter();
   const [detail, setDetail] = useState<InspectionResponseDto | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
+  const [errorKind, setErrorKind] = useState<RequestErrorKind | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -37,6 +43,7 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
     let active = true;
     setDetail(null);
     setImageFailed(false);
+    setErrorKind(null);
     setPhase('loading');
 
     getInspectionDetail(id, controller.signal)
@@ -45,8 +52,9 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
         setDetail(inspection);
         setPhase('ready');
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active || controller.signal.aborted) return;
+        setErrorKind(requestErrorKind(error));
         setPhase('error');
       });
 
@@ -59,7 +67,13 @@ export function HistoryDetailView({ id }: HistoryDetailViewProps) {
   if (phase === 'error') {
     return (
       <div className="space-y-5">
-        <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />
+        {errorKind === 'unauthorized' ? (
+          <HistoryUnauthorized />
+        ) : errorKind === 'notFound' ? (
+          <HistoryNotFound />
+        ) : (
+          <HistoryError onRetry={() => setReloadKey((key) => key + 1)} />
+        )}
       </div>
     );
   }
