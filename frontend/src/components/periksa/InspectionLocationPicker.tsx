@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CreateLocationDialog } from '@/components/monitoring/CreateLocationDialog';
 import { Select, type SelectOption } from '@/components/ui/Select';
-import { copy } from '@/lib/copy/id';
+import { copy, fillCopy } from '@/lib/copy/id';
 import { listLocations } from '@/services/location-monitoring';
 import type { MonitoringLocationDto } from '@/types/monitoring';
 
@@ -91,7 +91,10 @@ export function InspectionLocationPicker({
     ...(listState.status === 'ready'
       ? listState.locations.map((location) => ({
           value: location.id,
-          label: `${location.name} — ${location.plant_display_name}`,
+          label: fillCopy(copy.periksa.locationPicker.option, {
+            name: location.name,
+            plant: location.plant_display_name,
+          }),
         }))
       : []),
   ];
@@ -170,9 +173,9 @@ export function InspectionLocationPicker({
       <button
         type="button"
         onClick={() => setCreateOpen(true)}
-        className="btn-secondary min-h-touch w-full px-3 text-sm sm:w-auto"
+        className="flex min-h-touch w-full items-center justify-center gap-2 whitespace-nowrap rounded-item px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 active:bg-brand-100 motion-reduce:transition-none"
       >
-        <Plus className="h-5 w-5" aria-hidden="true" />
+        <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
         {copy.periksa.locationPicker.createForInspection}
       </button>
 

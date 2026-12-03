@@ -549,7 +549,9 @@ export const copy = {
       noLocation: 'Tanpa lokasi',
       optionalHint: 'Lokasi bersifat opsional. Pemeriksaan tetap bisa dilakukan tanpa memilih lokasi.',
       create: 'Buat lokasi baru',
-      createForInspection: 'Buat lokasi untuk pemeriksaan ini',
+      createForInspection: 'Buat lokasi baru',
+      /** Label pilihan lokasi: {name} = nama lokasi, {plant} = jenis tanaman. */
+      option: '{name} ({plant})',
       loading: 'Memuat lokasi…',
       error: 'Lokasi belum dapat dimuat. Periksa koneksi lalu coba lagi.',
       empty: 'Belum ada lokasi untuk tanaman ini.',
