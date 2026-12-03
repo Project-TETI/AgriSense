@@ -7,7 +7,7 @@ import { ChevronRight, Leaf } from 'lucide-react';
 import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 import { formatConfidence, formatDateTimeShort } from '@/lib/format';
-import { presentationForHistory } from '@/lib/inspection-status';
+import { resultTones } from '@/config/periksa';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfidenceMeter } from '@/components/ui/ConfidenceMeter';
 import type { DashboardInspection } from '@/types/inspection';
@@ -47,7 +47,7 @@ function InspectionPhoto({ src, plantName }: InspectionPhotoProps) {
 
 /** Satu baris flex: foto | teks | badge + persen (+ batang) | panah. */
 export function InspectionRow({ inspection }: InspectionRowProps) {
-  const presentation = presentationForHistory(inspection.status);
+  const tone = resultTones[inspection.status];
 
   return (
     <li className="inspection-row">
@@ -71,14 +71,14 @@ export function InspectionRow({ inspection }: InspectionRowProps) {
 
         <div className="inspection-meta flex flex-col gap-1">
           <span className="flex items-center justify-between gap-3">
-            <StatusBadge presentation={presentation} />
+            <StatusBadge status={inspection.status} size="sm" />
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-ink">
               <span className="sr-only">{copy.history.confidence} </span>
               {formatConfidence(inspection.confidenceScore)}
             </span>
           </span>
           <span>
-            <ConfidenceMeter score={inspection.confidenceScore} decorative />
+            <ConfidenceMeter score={inspection.confidenceScore} tone={tone.meterTone} decorative />
           </span>
         </div>
 

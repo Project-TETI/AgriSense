@@ -6,6 +6,7 @@ import { resultTones, uncertainTips } from '@/config/periksa';
 import { confidenceLevelLabel, resultHeadline } from '@/lib/inspection-result';
 import { formatConfidencePercent } from '@/lib/format';
 import { ConfidenceMeter } from '@/components/ui/ConfidenceMeter';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { DiseaseInfoCard } from '@/components/periksa/DiseaseInfoCard';
 import type { InspectionResult } from '@/types/inspection';
 
@@ -22,7 +23,6 @@ interface ResultStatusCardProps {
 export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
   const headingId = useId();
   const tone = resultTones[result.outcome];
-  const StatusIcon = tone.icon;
   const texts = copy.periksa.resultCard;
   const diseases = result.outcome === 'diseased' ? result.detectedDiseases : [];
 
@@ -39,12 +39,7 @@ export function ResultStatusCard({ result, onRetry }: ResultStatusCardProps) {
     <section aria-labelledby={headingId} className="glass-1 divide-y divide-line rounded-card">
       <div className="space-y-4 p-5 md:p-6">
         <div className="space-y-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-pill border px-3 py-0.5 text-sm font-semibold ${tone.labelClass}`}
-          >
-            <StatusIcon className={`h-4 w-4 shrink-0 ${tone.iconClass}`} aria-hidden="true" />
-            {tone.label}
-          </span>
+          <StatusBadge status={result.outcome} />
           <h2 id={headingId} className="break-words text-heading font-bold tracking-tight text-ink">
             {resultHeadline(result)}
           </h2>
