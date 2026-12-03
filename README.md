@@ -29,7 +29,7 @@ Platform web **deteksi dini penyakit daun tanaman berbasis Computer Vision** dan
 | **Frontend** | Next.js 14 (App Router, Standalone SSR), TypeScript, Tailwind CSS, Leaflet | Antarmuka responsif, kamera *viewfinder*, visualisasi *bounding box*, peta spasial |
 | **Backend API** | Go 1.26, Gin, GORM, `pgx/v5` | REST API (26 endpoint), auth/OTP, *signed image URL*, adapter Azure Blob/GCS |
 | **AI / ML** | Python 3.12, FastAPI, ONNX Runtime (CPU), OpenCV | Inferensi `RT-DETRv2` & `YOLOX-Nano` ringan tanpa runtime PyTorch |
-| **Database** | PostgreSQL 16 | Skema relasional *multi-detection* (8 migrasi SQL) & *catalog seeder* |
+| **Database** | PostgreSQL 16 | Skema relasional *multi-detection* & *catalog seeder* |
 | **Cloud & Jarkom** | Microsoft Azure VM, Blob Storage, NGINX, Docker Compose | Isolasi `edge_net` & `backend_net` (`internal: true`), NSG + UFW, HTTPS/TLS |
 | **CI/CD** | GitHub Actions, GHCR | Uji otomatis (`go test -race` + PG16, `unittest`, `next build`), auto-deploy & rollback |
 
