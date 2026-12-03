@@ -32,7 +32,7 @@ export function HistoryControls({
       <div
         role="radiogroup"
         aria-label={copy.riwayat.filterLabel}
-        className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3"
+        className="no-scrollbar -m-1 flex snap-x gap-2 overflow-x-auto scroll-px-1 p-1 sm:m-0 sm:snap-none sm:flex-wrap sm:gap-3 sm:overflow-visible sm:p-0"
       >
         {historyFilters.map((option) => {
           const isActive = option.value === status;
@@ -43,7 +43,7 @@ export function HistoryControls({
               role="radio"
               aria-checked={isActive}
               onClick={() => onStatusChange(option.value)}
-              className={`inline-flex h-control min-w-0 items-center justify-center gap-1.5 rounded-pill border px-4 text-base font-semibold transition-colors ${
+              className={`inline-flex h-10 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-pill border px-3.5 text-sm font-semibold transition-colors sm:h-control sm:min-w-0 sm:shrink sm:px-4 sm:text-base ${
                 isActive
                   ? 'border-brand-700 bg-brand-700 text-white'
                   : 'border-line bg-white/70 text-ink hover:bg-white'
