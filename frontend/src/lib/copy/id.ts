@@ -17,6 +17,7 @@ export const copy = {
     cloudy: 'Berawan',
     rain: 'Hujan',
     humidity: 'Kelembapan',
+    unavailable: 'Cuaca lahan belum tersedia.',
   },
   hero: {
     title: 'Periksa daun tanaman',
@@ -30,6 +31,9 @@ export const copy = {
     seeSolution: 'Lihat solusi',
     notifications: 'Pemberitahuan',
     profileMenu: 'Menu akun',
+    breadcrumb: 'Jejak halaman',
+    /** {page} diisi nama halaman induk. */
+    backTo: 'Kembali ke {page}',
     logout: 'Keluar',
     loggingOut: 'Sedang keluar…',
   },
@@ -101,6 +105,7 @@ export const copy = {
   },
   diseases: {
     heading: 'Edukasi penyakit tanaman',
+    unavailable: 'Panduan penyakit belum dapat dimuat.',
   },
   monitoring: {
     title: 'Peta Monitoring',
@@ -201,9 +206,10 @@ export const copy = {
   penyakit: {
     title: 'Info Penyakit',
     subtitle: 'Kenali penyakit daun tomat, gejala, dan cara menanganinya.',
-    searchPlaceholder: 'Cari penyakit, misalnya hawar daun…',
+    searchPlaceholder: 'Cari penyakit…',
     searchLabel: 'Cari penyakit',
-    categoryLabel: 'Penyebab',
+    searchClear: 'Hapus kata pencarian',
+    causeLabel: 'Disebabkan oleh',
     categoryAll: 'Semua',
     categoryJamur: 'Jamur',
     categoryBakteri: 'Bakteri',
@@ -211,7 +217,8 @@ export const copy = {
     categoryHama: 'Hama',
     /** {count} diisi jumlah penyakit. */
     resultCount: '{count} penyakit',
-    reset: 'Reset',
+    clearFilter: 'Hapus filter',
+    categoryLainnya: 'Lainnya',
     banner: 'Bukan pengganti ahli',
     bannerBody: 'Info ini bantuan awal. Untuk kasus parah, tanyakan ke penyuluh pertanian setempat.',
     viewDetail: 'Lihat Detail',
@@ -223,8 +230,7 @@ export const copy = {
     sectionCause: 'Penyebab',
     sectionRecommendation: 'Cara Penanganan',
     emptyTitle: 'Penyakit tidak ditemukan',
-    emptyBody: 'Coba kata lain atau reset filter.',
-    emptyAction: 'Lihat semua',
+    emptyBody: 'Coba kata lain atau hapus filter.',
     notFoundTitle: 'Penyakit tidak ditemukan',
     notFoundBody: 'Data yang Anda cari tidak tersedia.',
     notFoundAction: 'Kembali ke Info Penyakit',
@@ -255,6 +261,7 @@ export const copy = {
   riwayat: {
     title: 'Riwayat Pemeriksaan',
     subtitle: 'Semua daun yang sudah Anda periksa tersimpan di sini.',
+    detailTitle: 'Detail pemeriksaan',
     filterLabel: 'Saring menurut status',
     filters: {
       all: 'Semua',
@@ -366,6 +373,7 @@ export const copy = {
     },
     failures: {
       retry: 'Coba Lagi',
+      close: 'Tutup pesan',
       offlineBanner: 'Tidak ada koneksi internet',
       photoAlt: 'Foto yang dipilih',
       blurry: {
@@ -383,6 +391,22 @@ export const copy = {
       },
       service: {
         title: 'Layanan sedang mengalami gangguan. Coba beberapa saat lagi.',
+        body: 'Ini bukan kesalahan Anda.',
+      },
+      invalidPlant: {
+        title: 'Tanaman ini belum dapat diperiksa',
+        body: 'AgriSense memeriksa daun padi, cabai, dan tomat. Pilih tanaman itu lalu kirim foto lagi.',
+      },
+      invalidCoordinates: {
+        title: 'Titik lokasi belum benar',
+        body: 'Perbaiki titik lokasi pemeriksaan lebih dulu, lalu kirim foto lagi.',
+      },
+      mlUnavailable: {
+        title: 'Layanan pemeriksaan daun sedang tidak tersedia. Coba beberapa saat lagi.',
+        body: 'Foto Anda belum diperiksa. Ini bukan kesalahan Anda.',
+      },
+      mlInvalidResponse: {
+        title: 'Hasil pemeriksaan belum dapat dibaca. Coba kirim foto lagi.',
         body: 'Ini bukan kesalahan Anda.',
       },
       unauthorized: {

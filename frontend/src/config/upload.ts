@@ -29,6 +29,6 @@ export interface PlantOption {
 
 export const PLANT_OPTIONS: readonly PlantOption[] = [
   { code: 'tomato', label: 'Tomat', available: true },
-  { code: 'rice', label: 'Padi', available: false },
-  { code: 'maize', label: 'Jagung', available: false },
+  { code: 'rice', label: 'Padi', available: true },
+  { code: 'maize', label: 'Jagung', available: true },
 ];

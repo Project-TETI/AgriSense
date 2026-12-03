@@ -30,14 +30,12 @@ export function DiseaseCta() {
 /** Info banner: "Bukan pengganti ahli" */
 export function DiseaseBanner() {
   return (
-    <div className="flex items-start gap-3 rounded-card bg-brand-100 p-4">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-brand-200">
-        <Lightbulb className="h-4 w-4 text-brand-700" aria-hidden="true" />
-      </span>
-      <div>
-        <p className="text-sm font-bold text-ink">{copy.penyakit.banner}</p>
-        <p className="text-sm text-ink-muted">{copy.penyakit.bannerBody}</p>
-      </div>
+    <div className="flex items-start gap-2 rounded-item bg-brand-50 p-3">
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+      <p className="text-sm text-ink-muted">
+        <span className="font-bold text-ink">{copy.penyakit.banner}.</span>{' '}
+        {copy.penyakit.bannerBody}
+      </p>
     </div>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "model_type": "rtdetr_onnx",
+  "weights_file": "ob_rice.onnx",
+  "confidence_threshold": 0.60,
+  "nms_iou_threshold": 0.70,
+  "image_size": 640
+}

@@ -18,16 +18,26 @@ function RecentInspectionsSkeleton() {
     <SkeletonRegion>
       <ul className="flex flex-col gap-3">
         {SKELETON_ROWS.map((row) => (
-          <li key={row} className="glass-2 inspection-grid rounded-card p-3">
-            <Skeleton className="inspection-photo h-14 w-14 rounded-card" />
-            <div className="inspection-text min-w-0 space-y-2">
-              <Skeleton className="h-5 w-2/3 rounded-pill" />
-              <Skeleton className="h-4 w-3/4 rounded-pill" />
-              <Skeleton className="h-4 w-1/2 rounded-pill" />
-            </div>
-            <div className="inspection-meta">
-              <Skeleton className="h-7 w-24 rounded-pill" />
-              <Skeleton className="h-10 w-32 rounded-card" />
+          <li key={row} className="inspection-row">
+            <div className="glass-2 inspection-grid min-h-row gap-3 rounded-card p-3">
+              <Skeleton className="inspection-photo h-14 w-14 rounded-card" />
+              <div className="inspection-text min-w-0 space-y-1.5">
+                <Skeleton className="h-5 w-2/3 rounded-pill" />
+                <Skeleton className="h-4 w-3/4 rounded-pill" />
+                <Skeleton className="h-4 w-1/2 rounded-pill" />
+              </div>
+              <div className="inspection-meta flex flex-col gap-1">
+                <span className="flex items-center justify-between gap-3">
+                  <Skeleton className="h-7 w-24 rounded-pill" />
+                  <Skeleton className="h-5 w-10 rounded-pill" />
+                </span>
+                <span>
+                  <Skeleton className="h-1.5 w-full rounded-pill" />
+                </span>
+              </div>
+              <span className="inspection-chevron">
+                <Skeleton className="h-5 w-5 rounded-pill" />
+              </span>
             </div>
           </li>
         ))}

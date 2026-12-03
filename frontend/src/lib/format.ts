@@ -42,6 +42,20 @@ export function formatConfidence(score: number): string {
   return formatConfidencePercent(confidencePercent(score));
 }
 
+/** Tanggal & jam pendek satu baris untuk baris daftar, mis. "2 Des 2026, 15.00". */
+export function formatDateTimeShort(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return '-';
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(parsed);
+}
+
 export function formatDateTime(isoDate: string): string {
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return '-';

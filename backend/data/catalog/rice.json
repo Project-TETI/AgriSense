@@ -1,0 +1,71 @@
+{
+  "name": "rice",
+  "display_name": "Padi",
+  "description": "Tanaman padi (Oryza sativa).",
+  "diseases": [
+    {
+      "class_name": "bacterial_leaf_blight",
+      "display_name": "Hawar daun bakteri (Kresek)",
+      "cause": "Xanthomonas oryzae pv. oryzae",
+      "description": "Penyakit bakteri yang menyebabkan daun mengering dari ujung dan tepi, serta dapat menghambat pengisian gabah.",
+      "symptoms": "Garis basah berwarna kuning kehijauan di tepi atau ujung daun yang meluas menjadi bercak memanjang berwarna cokelat jerami.",
+      "recommendation": "Gunakan varietas padi tahan hawar daun bakteri pada musim tanam berikutnya.\nAtur pengairan secara berselang (intermittent) dan hindari genangan air terus-menerus.\nHindari pemupukan nitrogen (urea) berlebihan.\nBersihkan gulma inang dan jerami sisa tanaman sakit di pematang.\nKonsultasikan penanganan lanjutan dengan penyuluh pertanian setempat."
+    },
+    {
+      "class_name": "brown_spot",
+      "display_name": "Bercak cokelat",
+      "cause": "Bipolaris oryzae",
+      "description": "Penyakit jamur yang sering muncul pada lahan dengan kesuburan tanah rendah atau kekurangan kalium.",
+      "symptoms": "Bercak bulat hingga lonjong berwarna cokelat tua dengan tepi kekuningan yang tersebar pada helai daun.",
+      "recommendation": "Perbaiki pemupukan berimbang terutama unsur kalium dan fosfor sesuai anjuran.\nGunakan benih sehat atau lakukan perlakuan benih sebelum tanam.\nJaga ketersediaan air agar tanaman tidak mengalami stres kekeringan.\nBersihkan sisa jerami yang terinfeksi setelah panen.\nKonsultasikan penggunaan fungisida yang sesuai dengan penyuluh pertanian."
+    },
+    {
+      "class_name": "hispa",
+      "display_name": "Serangan hama hispa",
+      "cause": "Dicladispa armigera",
+      "description": "Serangan kumbang kecil berduri yang mengikis jaringan hijau daun dan menurunkan kemampuan fotosintesis tanaman padi.",
+      "symptoms": "Garis-garis memanjang berwarna putih transparan sejajar tulang daun akibat kikisan hama, sering disertai daun tampak mengering.",
+      "recommendation": "Periksa populasi kumbang hispa di pagi hari dan pangkas ujung daun yang berisi larva jika serangan masih awal.\nJaga kebersihan pematang dari gulma rumput-rumputan yang menjadi inang.\nHindari pemupukan nitrogen berlebih yang memicu daun terlalu rimbun.\nManfaatkan musuh alami seperti laba-laba dan tabuhan parasitoid.\nKonsultasikan pengendalian hama terpadu dengan penyuluh pertanian jika melewati ambang batas."
+    },
+    {
+      "class_name": "leaf_blast",
+      "display_name": "Blas daun",
+      "cause": "Pyricularia oryzae (Magnaporthe oryzae)",
+      "description": "Penyakit jamur penting pada padi yang berkembang cepat saat kelembapan tinggi dan pemupukan nitrogen berlebih.",
+      "symptoms": "Bercak berbentuk belah ketupat (wajik) dengan ujung meruncing, bagian tengah berwarna abu-abu keputihan dan tepi cokelat kemerahan.",
+      "recommendation": "Gunakan varietas padi tahan penyakit blas pada penanaman berikutnya.\nKurangi dosis pupuk nitrogen dan seimbangkan dengan kalium.\nAtur jarak tanam sistem jajar legowo agar sirkulasi udara lancar.\nHindari pengeringan lahan mendadak pada fase rentan.\nKonsultasikan aplikasi fungisida selektif dengan penyuluh pertanian."
+    },
+    {
+      "class_name": "leaf_scald",
+      "display_name": "Hawar pelepah / Leaf scald",
+      "cause": "Microdochium oryzae",
+      "description": "Penyakit jamur yang menyerang ujung dan tepi daun padi tua terutama pada kondisi lembap dan rapat.",
+      "symptoms": "Bercak melebar dari ujung atau tepi daun dengan pola garis konsentris (zonasi) berwarna cokelat muda dan cokelat tua.",
+      "recommendation": "Atur jarak tanam agar tajuk tidak terlalu lembap dan rimbun.\nBerikan pupuk nitrogen dan kalium secara berimbang.\nBersihkan gulma dan sisa tanaman setelah panen.\nGunakan benih sehat dari pertanaman bebas penyakit.\nKonsultasikan pengendalian dengan penyuluh pertanian bila serangan meluas."
+    },
+    {
+      "class_name": "leaf_smut",
+      "display_name": "Noda daun (Leaf smut)",
+      "cause": "Entyloma oryzae",
+      "description": "Penyakit jamur ringan pada daun tua padi yang umumnya muncul menjelang fase pematangan.",
+      "symptoms": "Bintik-bintik kecil bersudut berwarna hitam pekat seperti noda arang yang tersebar di kedua permukaan daun.",
+      "recommendation": "Jaga kebersihan lahan dan singkirkan sisa jerami setelah panen.\nTerapkan pemupukan berimbang dan hindari nitrogen berlebih.\nLakukan rotasi tanaman atau jeda tanam yang cukup.\nPantau perkembangan penyakit agar tidak disertai infeksi sekunder.\nKonsultasikan dengan penyuluh pertanian jika gejala muncul lebih awal."
+    },
+    {
+      "class_name": "narrow_brown_leaf_spot",
+      "display_name": "Bercak cokelat sempit",
+      "cause": "Cercospora janseana",
+      "description": "Penyakit jamur yang menimbulkan bercak garis sempit pada daun padi dan dapat mempercepat penuaan daun.",
+      "symptoms": "Bercak sempit memanjang berwarna cokelat kemerahan sejajar tulang daun, kadang disertai tepian kekuningan.",
+      "recommendation": "Gunakan varietas padi yang toleran terhadap bercak cokelat sempit.\nLakukan pemupukan kalium yang cukup untuk meningkatkan ketahanan daun.\nBersihkan sisa tanaman dan gulma di sekitar sawah.\nAtur pengairan agar tanaman tidak kekurangan air.\nKonsultasikan penanganan lebih lanjut dengan penyuluh pertanian."
+    },
+    {
+      "class_name": "neck_blast",
+      "display_name": "Blas leher malai",
+      "cause": "Pyricularia oryzae (Magnaporthe oryzae)",
+      "description": "Fase lanjut penyakit blas yang menyerang pangkal malai sehingga pengisian gabah terhenti dan malai menjadi hampa.",
+      "symptoms": "Pangkal leher malai berwarna cokelat kehitaman, membusuk, dan mudah patah disertai bulir gabah yang tampak hampa.",
+      "recommendation": "Lakukan pencegahan sejak fase vegetatif dengan varietas tahan blas dan pemupukan berimbang.\nHindari pemupukan nitrogen susulan menjelang fase bunting.\nJaga ketersediaan air pada fase pembungaan hingga pengisian bulir.\nMusnahkan sisa jerami terinfeksi setelah panen.\nSegera konsultasikan perlindungan fase bunting dengan penyuluh pertanian."
+    }
+  ]
+}

@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { HistoryHeader } from '@/components/riwayat/HistoryHeader';
+import { PageBackNav } from '@/components/ui/PageBackNav';
+import { routes } from '@/config/routes';
+import { copy } from '@/lib/copy/id';
 import { HistorySkeleton } from '@/components/riwayat/HistorySkeleton';
 import { HistoryView } from '@/components/riwayat/HistoryView';
 
@@ -15,7 +18,15 @@ export default async function RiwayatPage() {
     <AppShell activeId={ACTIVE_NAV_ID}>
       <main id="konten-utama" className="w-full max-w-shell space-y-5 pb-8 pt-4 md:pb-6 lg:pt-5">
         <OfflineBanner />
-        <HistoryHeader />
+        <HistoryHeader
+          backNav={
+            <PageBackNav
+              parentHref={routes.home}
+              parentLabel={copy.nav.home}
+              currentLabel={copy.riwayat.title}
+            />
+          }
+        />
         <Suspense fallback={<HistorySkeleton />}>
           <HistoryView />
         </Suspense>

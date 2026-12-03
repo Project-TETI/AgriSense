@@ -1,6 +1,9 @@
+import { isMockMode } from '@/lib/mock-mode';
+import { mockDiseases } from '@/mocks/diseases';
 import type { Disease, DiseaseDetailResponse, DiseasesResponse } from '@/types/disease';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+const USE_MOCK = isMockMode(false);
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -21,6 +24,7 @@ async function getJson<T>(path: string): Promise<T> {
 
 /** Ambil semua penyakit dari katalog. */
 export async function listDiseases(): Promise<Disease[]> {
+  if (USE_MOCK) return mockDiseases;
   const payload = await getJson<DiseasesResponse>('/api/v1/diseases');
   return payload.diseases;
 }
@@ -30,6 +34,14 @@ export async function getDiseaseDetail(
   plantName: string,
   className: string,
 ): Promise<Disease> {
+  if (USE_MOCK) {
+    const found = mockDiseases.find(
+      (disease) => disease.plant.name === plantName && disease.class_name === className,
+    );
+    // Galat sama dengan 404 backend, jadi tampilan "tidak ditemukan" tetap dipakai.
+    if (!found) throw new Error('NOT_FOUND');
+    return found;
+  }
   const payload = await getJson<DiseaseDetailResponse>(
     `/api/v1/plants/${encodeURIComponent(plantName)}/diseases/${encodeURIComponent(className)}`,
   );

@@ -11,7 +11,7 @@ from fastapi import UploadFile
 from PIL import Image
 
 from ml.api.main import health_check, predict_leaf_disease
-from ml.api.predictor import InvalidPlantError, ModelUnavailableError, MultiModelService
+from ml.api.predictor import InvalidPlantError, ModelUnavailableError, MultiModelService, NotLeafError
 from ml.api.schemas import MLAPIError
 from ml.api.validator import MAX_FILE_SIZE, validate_image_bytes, validate_image_upload
 
@@ -126,6 +126,39 @@ class ValidatorAndAPITest(unittest.TestCase):
             service2.weights_dir = Path(directory)
             with self.assertRaises(ModelUnavailableError):
                 service2.load_plant_model("rice")
+
+    def test_leaf_detector_acts_as_fallback_when_rtdetr_has_no_detections(self):
+        service = MultiModelService()
+        mock_session = MagicMock()
+        service.models["tomato"] = mock_session
+        service.class_names["tomato"] = ["healthy", "early_blight"]
+        service.leaf_detector.session = MagicMock()
+        raw_png = _encode_png(_crisp_pattern((45, 145, 50), (30, 110, 35)))
+
+        # 1. RT-DETR finds a detection -> returns SUCCESS without calling leaf_detector.
+        logits_hit = np.full((1, 1, 2), -10.0, dtype=np.float32)
+        logits_hit[0, 0, 1] = 3.0
+        boxes_hit = np.array([[[0.5, 0.5, 0.4, 0.4]]], dtype=np.float32)
+        mock_session.run.return_value = [logits_hit, boxes_hit]
+        with patch.object(service.leaf_detector, "detect") as detect_mock:
+            res, leaf_meta = service.predict(raw_png, "tomato")
+        self.assertEqual(res["status"], "SUCCESS")
+        self.assertIsNone(leaf_meta)
+        detect_mock.assert_not_called()
+
+        # 2. RT-DETR finds 0 detections & leaf_detector returns None -> raises NotLeafError.
+        logits_miss = np.full((1, 1, 2), -10.0, dtype=np.float32)
+        mock_session.run.return_value = [logits_miss, boxes_hit]
+        with patch.object(service.leaf_detector, "detect", return_value=None):
+            with self.assertRaises(NotLeafError):
+                service.predict(raw_png, "tomato")
+
+        # 3. RT-DETR finds 0 detections & leaf_detector finds a leaf -> returns UNCERTAIN.
+        expected_meta = {"bbox": [10, 10, 100, 100], "confidence": 0.85}
+        with patch.object(service.leaf_detector, "detect", return_value=expected_meta):
+            res, leaf_meta = service.predict(raw_png, "tomato")
+        self.assertEqual(res["status"], "UNCERTAIN")
+        self.assertEqual(leaf_meta, expected_meta)
 
 
 if __name__ == "__main__":

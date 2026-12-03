@@ -12,6 +12,7 @@ import (
 	"github.com/Project-TETI/AgriSense/backend/internal/middleware"
 	"github.com/Project-TETI/AgriSense/backend/internal/repository"
 	"github.com/Project-TETI/AgriSense/backend/internal/service"
+	"github.com/Project-TETI/AgriSense/backend/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )
@@ -59,8 +60,10 @@ func main() {
 
 	userRepo := repository.NewUserRepository(db)
 	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
+	otpRepo := repository.NewEmailOTPRepository(db)
 	authTransaction := repository.NewAuthTransaction(db)
-	authService := service.NewAuthService(userRepo, refreshTokenRepo, authTransaction, authConfig.JWTSecret, authConfig.AccessDuration, authConfig.RefreshDuration)
+	mailer := utils.NewSMTPMailerFromEnv()
+	authService := service.NewAuthServiceWithOTP(userRepo, refreshTokenRepo, otpRepo, authTransaction, mailer, authConfig.JWTSecret, authConfig.AccessDuration, authConfig.RefreshDuration)
 	authHandler := handler.NewAuthHandler(authService, authHTTPConfig)
 
 	healthHandler := handler.NewHealthHandler(db)

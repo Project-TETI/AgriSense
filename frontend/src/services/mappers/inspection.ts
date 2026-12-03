@@ -223,6 +223,10 @@ export function toInspectionError(status: number, code?: string): InspectionErro
   if (code === 'INVALID_LOCATION') return new InspectionError('invalid_location');
   if (code === 'LOCATION_NOT_FOUND') return new InspectionError('location_not_found');
   if (code === 'LOCATION_PLANT_MISMATCH') return new InspectionError('location_plant_mismatch');
+  if (code === 'INVALID_PLANT') return new InspectionError('invalid_plant');
+  if (code === 'INVALID_COORDINATES') return new InspectionError('invalid_coordinates');
+  if (code === 'ML_UNAVAILABLE') return new InspectionError('ml_unavailable');
+  if (code === 'ML_INVALID_RESPONSE') return new InspectionError('ml_invalid_response');
   if (code === 'BLURRY_IMAGE') return new InspectionError('blurry');
   if (code === 'NOT_LEAF') return new InspectionError('not_leaf');
   if (status === 401) return new InspectionError('unauthorized');
@@ -231,5 +235,7 @@ export function toInspectionError(status: number, code?: string): InspectionErro
     const isFormat = code === 'INVALID_IMAGE' || code === 'ML_INPUT_REJECTED';
     return new InspectionError(isFormat ? 'format' : 'service');
   }
+  if (status === 503) return new InspectionError('ml_unavailable');
+  if (status === 502) return new InspectionError('ml_invalid_response');
   return new InspectionError('service');
 }
