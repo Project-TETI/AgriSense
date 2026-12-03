@@ -139,8 +139,10 @@ cmd_smoke() {
   for internal_pair in "frontend:3000" "backend:8080" "ml:8000" "postgres:5432"; do
     local svc="${internal_pair%%:*}"
     local port="${internal_pair##*:}"
-    if [ -n "$(compose port "${svc}" "${port}" 2>/dev/null || true)" ]; then
-      echo "[fail] Internal port ${internal_pair} is exposed on the host" >&2
+    local published_port
+    published_port="$(compose port "${svc}" "${port}" 2>/dev/null | tr -d '\r' || true)"
+    if printf '%s\n' "${published_port}" | grep -Eq '^([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|\[?::\]?):[1-9][0-9]*$'; then
+      echo "[fail] Internal port ${internal_pair} is exposed on the host (${published_port})" >&2
       exit 1
     fi
   done
