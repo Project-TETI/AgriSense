@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import {
   historyFilters,
   historySortOptions,
@@ -26,8 +27,6 @@ export function HistoryControls({
   onStatusChange,
   onSortChange,
 }: HistoryControlsProps) {
-  const sortLabel = historySortOptions.find((option) => option.value === sort)?.label ?? '';
-
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div
@@ -59,30 +58,21 @@ export function HistoryControls({
         })}
       </div>
 
-      <div className="relative w-full sm:w-auto">
-        <select
-          aria-label={copy.riwayat.sortLabel}
-          value={sort}
-          onChange={(event) => onSortChange(event.target.value as HistorySortValue)}
-          className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-        >
-          {historySortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {`${copy.riwayat.sortLabel}: ${option.label}`}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          className="glass-2 pointer-events-none flex h-control w-full items-center justify-between gap-2 rounded-pill px-4 text-base text-ink-muted peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2"
-        >
-          <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {copy.riwayat.sortLabel}: <strong className="font-bold text-ink">{sortLabel}</strong>
-          </span>
-          <ChevronDown className="h-5 w-5 shrink-0" aria-hidden="true" />
-        </span>
-      </div>
+      <Select
+        className="w-full sm:w-auto"
+        shape="pill"
+        ariaLabel={copy.riwayat.sortLabel}
+        options={historySortOptions}
+        value={sort}
+        onChange={(next) => onSortChange(next as HistorySortValue)}
+        leadingIcon={<SlidersHorizontal className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden="true" />}
+        renderValue={(option) => (
+          <>
+            <span className="text-ink-muted">{copy.riwayat.sortLabel}: </span>
+            <strong className="font-bold text-ink">{option.label}</strong>
+          </>
+        )}
+      />
     </div>
   );
 }
