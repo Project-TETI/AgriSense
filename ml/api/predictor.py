@@ -11,7 +11,7 @@ import onnxruntime as ort
 
 from .leaf_detector import LeafDetector
 
-CONFIDENCE_THRESHOLD = 0.40
+CONFIDENCE_THRESHOLD = 0.60
 DEFAULT_IMAGE_SIZE = 640
 SUPPORTED_MODEL_TYPES = {"rtdetr_onnx"}
 PLANT_CODE_PATTERN = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
