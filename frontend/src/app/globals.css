@@ -605,3 +605,27 @@
     animation: none !important;
   }
 }
+
+/**
+ * Muncul halus sekali saat masuk layar (landing). Durasi dari config/landing.ts
+ * lewat --reveal-duration, --reveal-stagger, dan --reveal-index per elemen.
+ */
+.reveal-on-view .reveal-item {
+  opacity: 0;
+  transform: translateY(theme('spacing.3'));
+}
+.reveal-on-view.is-revealed .reveal-item {
+  animation: reveal-in var(--reveal-duration) ease-out forwards;
+  animation-delay: calc(var(--reveal-index) * var(--reveal-stagger));
+}
+@keyframes reveal-in {
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-view .reveal-item,
+  .reveal-on-view.is-revealed .reveal-item {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}

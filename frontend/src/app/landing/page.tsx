@@ -9,6 +9,7 @@ import { Mascot } from '@/components/Mascot';
 import { LandingNavbar } from '@/components/landing/LandingNavbar';
 import { HeroDetectionPhoto } from '@/components/landing/HeroDetectionPhoto';
 import { PhotoStepsSection } from '@/components/landing/PhotoStepsSection';
+import { ResultSampleSection } from '@/components/landing/ResultSampleSection';
 import { routes } from '@/config/routes';
 import { copy } from '@/lib/copy/id';
 
@@ -60,30 +61,6 @@ function Brand({ dark = false }: { dark?: boolean }) {
         <span className={`block text-xs ${dark ? 'text-brand-200' : 'text-ink-muted'}`}>{copy.app.tagline}</span>
       </span>
     </Link>
-  );
-}
-
-function ResultPreview() {
-  return (
-    <div className={`${glass} mt-7 grid gap-5 p-4 sm:p-6 lg:grid-cols-[1fr_1.04fr]`}>
-      <div className="relative min-h-[245px] overflow-hidden rounded-item bg-brand-100 lg:min-h-[305px]">
-        <Image src="/images/penyakit/tomato/early_blight.jpg" alt="Contoh daun tomat dengan gejala early blight" fill sizes="(max-width: 1023px) 85vw, 510px" className="object-cover" />
-        <span className="absolute bottom-3 left-3 rounded-item bg-ink px-3 py-1.5 text-xs text-white">Contoh foto gejala</span>
-      </div>
-      <div className="flex flex-col justify-center gap-3">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-extrabold">Hasil pemeriksaan</h3><span className="text-xs font-semibold text-ink-muted">Contoh hasil</span></div>
-        <div className={`${inner} p-4`}>
-          <p className="text-xs font-semibold text-ink-muted">Kondisi pemeriksaan</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-lg font-bold">Bercak awal (Early Blight)</p><span className="rounded-pill border border-status-caution-line bg-status-caution-soft px-3 py-1 text-xs font-semibold text-status-caution-ink">Perlu perhatian</span></div>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">Ilustrasi bagaimana informasi hasil dapat ditampilkan kepada pengguna.</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className={`${inner} p-4`}><BookOpen className="h-5 w-5 text-brand-700" aria-hidden="true" /><h4 className="mt-2 text-sm font-bold">Tentang kondisi</h4><p className="mt-1 text-sm leading-relaxed text-ink-muted">Informasi gejala dan karakteristik penyakit.</p></div>
-          <div className={`${inner} p-4`}><ShieldCheck className="h-5 w-5 text-brand-700" aria-hidden="true" /><h4 className="mt-2 text-sm font-bold">Pengendalian awal</h4><p className="mt-1 text-sm leading-relaxed text-ink-muted">Informasi langkah perawatan yang relevan.</p></div>
-        </div>
-        <Link href={routes.penyakit} className="inline-flex w-fit items-center gap-2 rounded-item text-sm font-bold text-brand-700 hover:underline">Pelajari informasi penyakit <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-      </div>
-    </div>
   );
 }
 
@@ -173,7 +150,7 @@ export default function LandingPage() {
           <div className={`${wrap} py-12 sm:py-16`}>
             <h2 className={`${heading} mt-3 max-w-[720px]`}><span className="text-brand-700">Transparansi hasil</span> dalam setiap pemeriksaan.</h2>
             <p className={`${body} mt-3 max-w-[650px]`}>Informasi kondisi tanaman, gejala, dan langkah pengendalian awal disajikan secara terstruktur agar mudah dipahami.</p>
-            <ResultPreview />
+            <ResultSampleSection />
           </div>
         </section>
 

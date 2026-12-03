@@ -259,6 +259,11 @@ export const copy = {
     offline: 'Anda sedang offline. Hasil baru akan dikirim saat internet kembali.',
   },
   landing: {
+    resultSample: {
+      photoAlt: 'Contoh daun tomat dengan gejala early blight',
+      caption: 'Contoh foto gejala dan contoh hasil pemeriksaan, bukan hasil pemeriksaan sungguhan.',
+      learnMore: 'Pelajari informasi penyakit',
+    },
     howItWorks: {
       title: 'Cukup gunakan foto daun.',
       body: 'Tidak perlu alat tambahan. Ambil foto permukaan daun yang memperlihatkan gejala dengan jelas dan gunakan AgriSense untuk membantu mengenali kondisi tanaman.',

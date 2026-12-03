@@ -76,3 +76,23 @@ export const photoSteps: { key: PhotoStepKey; visuals: PhotoStepVisuals }[] = [
   { key: 'analyze', visuals: { cornerMarks: false, scan: true, boxes: true, labels: false } },
   { key: 'result', visuals: { cornerMarks: false, scan: false, boxes: true, labels: true } },
 ];
+
+/**
+ * Contoh hasil di section "Transparansi hasil". Isi gejala/penanganan diambil
+ * dari katalog penyakit frontend (mocks/diseases.ts) lewat diseaseClass.
+ */
+export const resultSample = {
+  plant: 'tomato',
+  plantDisplayName: 'Tomat',
+  diseaseClass: 'early_blight',
+  confidence: 0.88,
+  spotCount: 3,
+  photo: { src: '/images/penyakit/tomato/early_blight.jpg', width: 800, height: 447 },
+} as const;
+
+/** Muncul halus sekali saat masuk layar; dimatikan oleh prefers-reduced-motion. */
+export const revealMotion = {
+  inViewThreshold: 0.2,
+  durationMs: 450,
+  staggerMs: 120,
+} as const;
