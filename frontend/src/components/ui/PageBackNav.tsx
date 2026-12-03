@@ -13,7 +13,8 @@ interface PageBackNavProps {
 }
 
 /**
- * Navigasi kembali satu tingkat: tombol ringan di bawah lg, breadcrumb di lg ke atas.
+ * Navigasi kembali satu tingkat: tombol ringan di bawah lg; di lg ke atas tombol ikon
+ * panah (logika kembali yang sama) lalu breadcrumb.
  * Tombolnya kembali ke halaman terakhir di dalam aplikasi, atau ke rute fallback bila
  * halaman ini dibuka langsung dari tautan, tab baru, atau setelah muat ulang.
  */
@@ -31,22 +32,33 @@ export function PageBackNav({ fallbackHref, parentLabel, currentLabel }: PageBac
         {copy.actions.back}
       </Link>
 
-      <ol className="hidden min-w-0 items-center gap-1.5 py-0.5 text-sm text-ink-muted lg:flex">
-        <li className="shrink-0">
-          <Link
-            href={fallbackHref}
-            className="font-semibold text-brand-700 hover:underline focus-visible:underline"
-          >
-            {parentLabel}
-          </Link>
-        </li>
-        <li aria-hidden="true" className="flex shrink-0 items-center">
-          <ChevronRight className="h-4 w-4" />
-        </li>
-        <li aria-current="page" className="truncate text-ink">
-          {currentLabel}
-        </li>
-      </ol>
+      <div className="hidden min-w-0 items-center gap-3 lg:flex">
+        <Link
+          href={fallbackHref}
+          onClick={handleBack}
+          aria-label={copy.actions.back}
+          className="glass-2 flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-pill text-ink transition-colors"
+        >
+          <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
+        </Link>
+
+        <ol className="flex min-w-0 items-center gap-1.5 py-0.5 text-sm text-ink-muted">
+          <li className="shrink-0">
+            <Link
+              href={fallbackHref}
+              className="font-semibold text-brand-700 hover:underline focus-visible:underline"
+            >
+              {parentLabel}
+            </Link>
+          </li>
+          <li aria-hidden="true" className="flex shrink-0 items-center">
+            <ChevronRight className="h-4 w-4" />
+          </li>
+          <li aria-current="page" className="truncate text-ink">
+            {currentLabel}
+          </li>
+        </ol>
+      </div>
     </nav>
   );
 }
