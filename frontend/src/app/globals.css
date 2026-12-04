@@ -691,3 +691,14 @@ input[type='password']::-ms-reveal,
 input[type='password']::-ms-clear {
   display: none;
 }
+
+/**
+ * Tombol "Menu" HP (header aplikasi dan navbar landing): ikon + teks tanpa kotak.
+ * Area ketuk 44px dari padding; margin kanan negatif = padding, jadi teks sejajar
+ * tepi isi navbar dan latar hover/tekan meluas ke padding navbar.
+ */
+@layer components {
+  .menu-text-button {
+    @apply -mr-2.5 flex min-h-touch shrink-0 items-center gap-2 rounded-item px-2.5 text-nav font-semibold text-ink transition-colors hover:bg-brand-100 active:bg-brand-200 motion-reduce:transition-none;
+  }
+}

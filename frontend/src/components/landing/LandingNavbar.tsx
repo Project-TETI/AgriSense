@@ -78,7 +78,7 @@ export function LandingNavbar({ containerClassName, brand, navItems, children }:
               aria-expanded={isOpen}
               aria-controls={panelId}
               aria-label={isOpen ? copy.nav.close : copy.nav.open}
-              className="glass-2 flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-nav font-semibold text-ink md:hidden"
+              className="menu-text-button md:hidden"
             >
               {isOpen ? (
                 <X className="h-5 w-5 shrink-0" aria-hidden="true" />
